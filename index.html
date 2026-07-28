@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master Account Funding &amp; Transfers</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ground:#f4f6f4; --surface:#ffffff; --surface-2:#eef1ee; --line:#d9e0da; --line-2:#c4cec6;
+    --ink:#17211c; --ink-soft:#46564c; --ink-mute:#6d7d73;
+    --accent:#0f7d5b; --accent-ink:#0b5f45; --accent-wash:#e6f2ec;
+    --good:#17825b; --good-wash:#e6f2ec; --warn:#9a6a10; --warn-wash:#fbf1dc;
+    --danger:#b23c33; --danger-wash:#fbe9e7;
+    --shadow:0 1px 2px rgba(20,40,30,.06),0 6px 20px -8px rgba(20,40,30,.12);
+    --mono:ui-monospace,"SF Mono","SFMono-Regular",Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground:#0d1310; --surface:#141c18; --surface-2:#1b241f; --line:#263029; --line-2:#33413a;
+      --ink:#e7ede9; --ink-soft:#aebbb3; --ink-mute:#7d8d84;
+      --accent:#35b98c; --accent-ink:#5fd0a6; --accent-wash:#132a22;
+      --good:#35b98c; --good-wash:#132a22; --warn:#d7a54a; --warn-wash:#2a2313;
+      --danger:#e08078; --danger-wash:#2c1815;
+      --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -12px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="light"]{--ground:#f4f6f4;--surface:#ffffff;--surface-2:#eef1ee;--line:#d9e0da;--line-2:#c4cec6;--ink:#17211c;--ink-soft:#46564c;--ink-mute:#6d7d73;--accent:#0f7d5b;--accent-ink:#0b5f45;--accent-wash:#e6f2ec;--good:#17825b;--good-wash:#e6f2ec;--warn:#9a6a10;--warn-wash:#fbf1dc;--danger:#b23c33;--danger-wash:#fbe9e7;--shadow:0 1px 2px rgba(20,40,30,.06),0 6px 20px -8px rgba(20,40,30,.12);}
+  :root[data-theme="dark"]{--ground:#0d1310;--surface:#141c18;--surface-2:#1b241f;--line:#263029;--line-2:#33413a;--ink:#e7ede9;--ink-soft:#aebbb3;--ink-mute:#7d8d84;--accent:#35b98c;--accent-ink:#5fd0a6;--accent-wash:#132a22;--good:#35b98c;--good-wash:#132a22;--warn:#d7a54a;--warn-wash:#2a2313;--danger:#e08078;--danger-wash:#2c1815;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -12px rgba(0,0,0,.6);}
+
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font-family:var(--sans); line-height:1.5; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:940px; margin:0 auto; padding:40px 24px 80px; }
+
+  header.top { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:8px; }
+  h1 { font-size:26px; line-height:1.15; margin:0 0 6px; letter-spacing:-.01em; text-wrap:balance; }
+  .sub { color:var(--ink-soft); font-size:14.5px; margin:0; max-width:60ch; }
+  .env { flex:none; font:600 11px/1 var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--accent-ink); background:var(--accent-wash); border:1px solid var(--line-2); padding:6px 9px; border-radius:6px; display:inline-flex; gap:6px; align-items:center; }
+  .env b { width:6px; height:6px; border-radius:50%; background:var(--accent); }
+  .env.prod { color:var(--danger); background:var(--danger-wash); border-color:color-mix(in srgb, var(--danger) 45%, var(--line)); }
+  .env.prod b { background:var(--danger); }
+  .prodbar { display:none; margin-top:14px; align-items:center; gap:10px; padding:11px 16px; border-radius:10px; font-size:13px; font-weight:600; color:var(--danger); background:var(--danger-wash); border:1px solid color-mix(in srgb, var(--danger) 40%, var(--line)); border-left:3px solid var(--danger); }
+  body.is-prod .prodbar { display:flex; }
+  .theme-toggle { background:none; border:1px solid var(--line-2); color:var(--ink-mute); border-radius:7px; padding:6px 9px; cursor:pointer; font:12px var(--sans); margin-left:8px; }
+
+  /* connection banner */
+  .conn { margin-top:18px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 16px; border-radius:10px; border:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow); font-size:13px; }
+  .dot { width:9px; height:9px; border-radius:50%; flex:none; }
+  .dot.ok { background:var(--good); } .dot.bad { background:var(--danger); }
+  .conn .k { font:11.5px var(--mono); color:var(--ink-mute); }
+  .conn .v { font:11.5px var(--mono); color:var(--ink-soft); word-break:break-all; }
+  .conn .pill { font:600 10.5px/1 var(--mono); text-transform:uppercase; letter-spacing:.05em; padding:4px 8px; border-radius:999px; }
+  .pill.good { color:var(--good); background:var(--good-wash); } .pill.bad { color:var(--danger); background:var(--danger-wash); }
+  .conn .sep { width:1px; align-self:stretch; background:var(--line); }
+
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); margin-top:20px; overflow:hidden; }
+  .panel > .head { display:flex; align-items:baseline; gap:10px; padding:16px 20px; border-bottom:1px solid var(--line); }
+  .panel.split > .head { box-shadow:inset 3px 0 0 var(--accent); }
+  .step { font:600 11px/1 var(--mono); color:var(--ink-mute); letter-spacing:.06em; }
+  .panel h2 { font-size:16px; margin:0; letter-spacing:-.005em; }
+  .panel .desc { color:var(--ink-mute); font-size:13px; margin:3px 0 0; }
+  .panel .body { padding:18px 20px 20px; }
+
+  details.settings > summary { list-style:none; cursor:pointer; padding:14px 20px; display:flex; align-items:center; gap:10px; font-weight:600; font-size:14px; }
+  details.settings > summary::-webkit-details-marker { display:none; }
+  .chev { transition:transform .15s ease; color:var(--ink-mute); }
+  details[open] .chev { transform:rotate(90deg); }
+  .settings .body { border-top:1px solid var(--line); }
+
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px; }
+  @media (max-width:620px){ .grid { grid-template-columns:1fr; } }
+  .field { display:flex; flex-direction:column; gap:5px; min-width:0; }
+  .field.wide { grid-column:1 / -1; }
+  label { font-size:12.5px; font-weight:600; color:var(--ink-soft); }
+  label .hint { font-weight:400; color:var(--ink-mute); }
+  input, textarea, select { font:14px/1.4 var(--mono); color:var(--ink); background:var(--surface-2); border:1px solid var(--line-2); border-radius:8px; padding:9px 11px; width:100%; transition:border-color .12s, box-shadow .12s; }
+  select { cursor:pointer; -webkit-appearance:none; appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--ink-mute) 50%),linear-gradient(135deg,var(--ink-mute) 50%,transparent 50%); background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:32px; }
+  input::placeholder, textarea::placeholder { color:var(--ink-mute); opacity:.7; }
+  input:focus, textarea:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  input.num { font-variant-numeric:tabular-nums; }
+  textarea { resize:vertical; min-height:66px; }
+
+  .breakdown { margin-top:16px; }
+  .breakdown .cap { font-size:12px; color:var(--ink-mute); margin-bottom:8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { display:inline-flex; align-items:baseline; gap:8px; background:var(--surface-2); border:1px solid var(--line-2); border-radius:999px; padding:5px 12px; font:12.5px/1 var(--mono); font-variant-numeric:tabular-nums; }
+  .chip .id { color:var(--ink-mute); } .chip .amt { color:var(--accent-ink); font-weight:600; }
+  .totals { margin-top:10px; font:12px/1.5 var(--mono); color:var(--ink-mute); font-variant-numeric:tabular-nums; }
+  .totals b { color:var(--ink-soft); font-weight:600; }
+
+  .actions { margin-top:18px; display:flex; align-items:center; gap:12px; }
+  .btn { font:600 13px/1 var(--sans); border:1px solid var(--line-2); background:var(--surface); color:var(--ink); border-radius:8px; padding:10px 16px; cursor:pointer; display:inline-flex; gap:8px; align-items:center; transition:background .12s, border-color .12s, color .12s, opacity .12s; }
+  .btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent-ink); }
+  .btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.primary:hover:not(:disabled) { background:var(--accent-ink); color:#fff; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .spin { width:14px; height:14px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .6s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce){ .spin { animation:none; } }
+  .warnline { color:var(--danger); font-size:12px; min-height:0; }
+
+  /* results */
+  .result { margin-top:16px; display:none; flex-direction:column; gap:10px; }
+  .result.show { display:flex; }
+  .rrow { border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .rrow .rhead { display:flex; align-items:center; gap:10px; padding:9px 12px; background:var(--surface-2); border-bottom:1px solid var(--line); font:12px var(--sans); }
+  .status { font:700 11px/1 var(--mono); padding:4px 8px; border-radius:6px; letter-spacing:.03em; flex:none; }
+  .status.ok { color:var(--good); background:var(--good-wash); }
+  .status.err { color:var(--danger); background:var(--danger-wash); }
+  .status.pending { color:var(--warn); background:var(--warn-wash); }
+  .rlabel { color:var(--ink-soft); font-weight:600; }
+  .rmeta { margin-left:auto; color:var(--ink-mute); font:11px var(--mono); font-variant-numeric:tabular-nums; }
+  pre.body { margin:0; padding:12px 14px; overflow-x:auto; background:var(--surface); font:12px/1.6 var(--mono); color:var(--ink); max-height:260px; overflow-y:auto; white-space:pre-wrap; word-break:break-word; }
+
+  .note { margin-top:14px; font-size:12.5px; color:var(--ink-soft); background:var(--warn-wash); border:1px solid color-mix(in srgb, var(--warn) 35%, var(--line)); border-left:3px solid var(--warn); border-radius:8px; padding:10px 12px; }
+  .note.plain { background:var(--surface-2); border-color:var(--line); border-left-color:var(--line-2); color:var(--ink-mute); }
+  footer { margin-top:28px; color:var(--ink-mute); font-size:12px; line-height:1.7; }
+  footer b { color:var(--ink-soft); } footer code { font:11.5px var(--mono); background:var(--surface-2); border:1px solid var(--line); padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Master Account Funding &amp; Transfers</h1>
+      <p class="sub">Enter account IDs and amounts, click Send. Requests are signed and sent by your local helper — you see the live response below each action.</p>
+    </div>
+    <div style="display:flex;align-items:center;flex:none">
+      <span class="env" id="envBadge"><b></b>UAT</span>
+      <button class="theme-toggle" id="themeBtn" type="button">Theme</button>
+    </div>
+  </header>
+
+  <!-- connection banner -->
+  <div class="conn" id="conn">
+    <span class="dot bad" id="connDot"></span>
+    <span id="connText">Connecting to local helper…</span>
+  </div>
+
+  <!-- production warning -->
+  <div class="prodbar" id="prodbar">⚠ Production is selected — actions move REAL funds. Double-check every account ID and amount.</div>
+
+  <!-- ============ SETTINGS ============ -->
+  <details class="panel settings" open>
+    <summary>
+      <svg class="chev" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4 2l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Settings <span style="font-weight:400;color:var(--ink-mute);font-size:12.5px">— fill once, used by every section</span>
+    </summary>
+    <div class="body">
+      <div class="grid">
+        <div class="field"><label>Environment</label><select id="env"><option value="uat">UAT — test funds</option><option value="prod">Production — REAL funds</option></select></div>
+        <div class="field"><label>Service path prefix</label><input id="pathPrefix" value="/options-exchange-ums" spellcheck="false"></div>
+        <div class="field"><label>Master account ID <span class="hint">— for transfers</span></label><input id="masterAcct" class="num" inputmode="numeric" placeholder="100111" spellcheck="false"></div>
+        <div class="field"><label>Asset</label><input id="asset" value="usdt" spellcheck="false"></div>
+        <div class="field wide"><label>Master private key <span class="hint">— hex, base64 or PEM; signs transfers</span></label><input id="privKey" type="password" placeholder="paste master private key" spellcheck="false" autocomplete="off"></div>
+        <div class="field wide"><label>Master public key <span class="hint">— hex; checked against your private key</span></label><input id="pubKey" placeholder="paste master public key" spellcheck="false" autocomplete="off"></div>
+        <div class="field wide"><label>Deposit webhook token <span class="hint">— X-Webhook-Token</span></label><input id="webhookToken" value="token" spellcheck="false"></div>
+      </div>
+      <div class="note plain" style="margin-top:16px">These values are remembered on this computer so you only enter them once. The private key is sent only to your own local helper (on this machine) to sign transfers — never anywhere else. Asset, chain and webhook token are pre-filled with the usual UAT values; change them only if needed.</div>
+    </div>
+  </details>
+
+  <!-- ============ SECTION 1: FUND + SPLIT ============ -->
+  <section class="panel split">
+    <div class="head">
+      <span class="step">SECTION 1</span>
+      <div><h2>Fund master &amp; split evenly to sub-accounts</h2>
+        <p class="desc">Deposits the full amount into the master, then transfers it out in equal shares — deposit + one transfer per sub-account.</p></div>
+    </div>
+    <div class="body">
+      <div class="grid">
+        <div class="field"><label>Master deposit wallet address</label><input id="s1_wallet" placeholder="master wallet address" spellcheck="false"></div>
+        <div class="field"><label>Chain</label><input id="s1_chain" value="bsc" spellcheck="false"></div>
+        <div class="field"><label>Total amount to deposit <span class="hint">— smallest units</span></label><input id="s1_amount" class="num" inputmode="numeric" placeholder="1000000000"></div>
+        <div class="field"><label>Settle wait <span class="hint">— seconds before transfers</span></label><input id="s1_wait" class="num" inputmode="numeric" value="8"></div>
+        <div class="field wide"><label>Sub-account IDs <span class="hint">— comma, space or newline separated</span></label><textarea id="s1_subs" placeholder="100112, 100113, 100114"></textarea></div>
+      </div>
+      <div class="warnline" id="s1_warn"></div>
+      <div class="breakdown" id="s1_breakdown" hidden>
+        <div class="cap">Each sub-account receives:</div>
+        <div class="chips" id="s1_chips"></div>
+        <div class="totals" id="s1_totals"></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="s1_send" type="button">Fund &amp; split</button>
+      </div>
+      <div class="result" id="s1_result"></div>
+      <div class="note">The deposit must be credited before transfers run — the helper waits the settle time, then sends each transfer. If one fails with insufficient balance, wait and re-run just that sub-account in Section 3.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2: DEPOSIT ============ -->
+  <section class="panel">
+    <div class="head">
+      <span class="step">SECTION 2</span>
+      <div><h2>Deposit to master account</h2><p class="desc">A single deposit into the master via the deposit webhook.</p></div>
+    </div>
+    <div class="body">
+      <div class="grid">
+        <div class="field"><label>Master deposit wallet address</label><input id="s2_wallet" placeholder="master wallet address" spellcheck="false"></div>
+        <div class="field"><label>Chain</label><input id="s2_chain" value="bsc" spellcheck="false"></div>
+        <div class="field wide"><label>Amount <span class="hint">— smallest units</span></label><input id="s2_amount" class="num" inputmode="numeric" placeholder="1000000000"></div>
+      </div>
+      <div class="warnline" id="s2_warn"></div>
+      <div class="actions"><button class="btn primary" id="s2_send" type="button">Send deposit</button></div>
+      <div class="result" id="s2_result"></div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 3: TRANSFER ============ -->
+  <section class="panel">
+    <div class="head">
+      <span class="step">SECTION 3</span>
+      <div><h2>Transfer master → sub-account</h2><p class="desc">A single signed transfer from the master to one sub-account.</p></div>
+    </div>
+    <div class="body">
+      <div class="grid">
+        <div class="field"><label>To sub-account ID</label><input id="s3_sub" class="num" inputmode="numeric" placeholder="100112"></div>
+        <div class="field"><label>Amount <span class="hint">— smallest units</span></label><input id="s3_amount" class="num" inputmode="numeric" placeholder="100000000"></div>
+      </div>
+      <div class="warnline" id="s3_warn"></div>
+      <div class="actions"><button class="btn primary" id="s3_send" type="button">Send transfer</button></div>
+      <div class="result" id="s3_result"></div>
+    </div>
+  </section>
+
+  <footer>
+    <b>If a transfer is rejected as an invalid signature:</b> the signed path must match what the service sees. The helper signs the full path including <code>/options-exchange-ums</code>. If your proxy strips that prefix before the service, remove it from <b>Service path prefix</b> in Settings and try again.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+
+  // theme
+  var root = document.documentElement;
+  $("themeBtn").addEventListener("click", function () {
+    var cur = root.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    root.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+  });
+
+  // ---- helpers ----
+  function digitsOnly(s) { return /^[0-9]+$/.test(s); }
+  function parseIds(raw) { return String(raw || "").split(/[\s,]+/).map(function (x){return x.trim();}).filter(Boolean); }
+  function groupDigits(s) { return String(s).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function splitEven(totalStr, n) {
+    var total = BigInt(totalStr), N = BigInt(n), base = total / N, rem = total % N, out = [];
+    for (var i = 0; i < n; i++) out.push(base + (BigInt(i) < rem ? 1n : 0n));
+    return out;
+  }
+  var ENV_URLS = { uat: "https://proxy-uat.peepal.co", prod: "https://proxy-prod.options-ex.peepal.co" };
+
+  function settings() {
+    var env = $("env").value;
+    return {
+      env: env,
+      baseUrl: ENV_URLS[env] || ENV_URLS.uat,
+      prefix: $("pathPrefix").value.trim(),
+      masterAccountId: $("masterAcct").value.trim(),
+      asset: $("asset").value.trim(),
+      token: $("webhookToken").value.trim(),
+      privateKey: $("privKey").value.trim(),
+      publicKey: $("pubKey").value.trim(),
+    };
+  }
+
+  // reflect the chosen environment in the header badge + a warning bar
+  function updateEnvUI() {
+    var prod = $("env").value === "prod";
+    var badge = $("envBadge");
+    badge.className = "env" + (prod ? " prod" : "");
+    badge.innerHTML = "<b></b>" + (prod ? "PROD" : "UAT");
+    document.body.classList.toggle("is-prod", prod);
+  }
+
+  // block-and-confirm before any PROD action (real funds)
+  function confirmProd(summary) {
+    if ($("env").value !== "prod") return true;
+    return window.confirm("⚠ PRODUCTION — this moves REAL funds.\n\n" + summary + "\n\nAre you sure you want to proceed?");
+  }
+
+  // remember every setting on this computer so it's entered only once
+  var SAVE_IDS = ["env", "pathPrefix", "masterAcct", "asset", "webhookToken", "privKey", "pubKey"];
+  function loadSaved() {
+    SAVE_IDS.forEach(function (id) {
+      try { var v = localStorage.getItem("funds." + id); if (v !== null) $(id).value = v; } catch (e) {}
+    });
+  }
+  function saveAll() {
+    SAVE_IDS.forEach(function (id) {
+      try { localStorage.setItem("funds." + id, $(id).value); } catch (e) {}
+    });
+  }
+  function post(path, payload) {
+    return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); });
+  }
+
+  // render one result row into a container
+  function statusClass(o) { return o && o.ok ? "ok" : "err"; }
+  function statusText(o) {
+    if (o && typeof o.status === "number") return "HTTP " + o.status;
+    return "ERROR";
+  }
+  function bodyText(o) {
+    if (o && o.error && typeof o.status !== "number") return o.error;
+    var b = o ? o.body : o;
+    return typeof b === "string" ? b : JSON.stringify(b, null, 2);
+  }
+  function makeRow(label, o) {
+    var row = document.createElement("div"); row.className = "rrow";
+    var head = document.createElement("div"); head.className = "rhead";
+    var st = document.createElement("span"); st.className = "status " + statusClass(o); st.textContent = statusText(o);
+    var lb = document.createElement("span"); lb.className = "rlabel"; lb.textContent = label;
+    var mt = document.createElement("span"); mt.className = "rmeta";
+    mt.textContent = (o && o.ms != null ? o.ms + " ms" : "") + (o && o.requestId ? "  ·  " + o.requestId : "");
+    head.appendChild(st); head.appendChild(lb); head.appendChild(mt);
+    var pre = document.createElement("pre"); pre.className = "body"; pre.textContent = bodyText(o);
+    row.appendChild(head); row.appendChild(pre);
+    return row;
+  }
+  function pendingRow(label) {
+    var row = document.createElement("div"); row.className = "rrow";
+    var head = document.createElement("div"); head.className = "rhead";
+    var st = document.createElement("span"); st.className = "status pending"; st.textContent = "SENDING";
+    var lb = document.createElement("span"); lb.className = "rlabel"; lb.textContent = label;
+    head.appendChild(st); head.appendChild(lb);
+    row.appendChild(head);
+    return { row: row, replace: function (o) { row.replaceWith(makeRow(label, o)); } };
+  }
+  function busy(btn, on, labelWhenBusy) {
+    btn.disabled = on;
+    if (on) { btn._label = btn.textContent; btn.innerHTML = '<span class="spin"></span>' + (labelWhenBusy || "Sending…"); }
+    else if (btn._label) { btn.textContent = btn._label; }
+  }
+
+  // ---- connection banner ----
+  var serverOk = false;
+  function pill(ok, textOk, textBad) {
+    var p = document.createElement("span"); p.className = "pill " + (ok ? "good" : "bad"); p.textContent = ok ? textOk : textBad; return p;
+  }
+  function span(cls, text) { var s = document.createElement("span"); if (cls) s.className = cls; if (text != null) s.textContent = text; return s; }
+
+  function renderBanner(info) {
+    var conn = $("conn"); conn.innerHTML = "";
+    if (!serverOk) {
+      conn.appendChild(span("dot bad"));
+      conn.appendChild(span(null, "Local helper not running — start it, then reload this page."));
+      return;
+    }
+    var keyOk = info && info.derived && !info.error;
+    var matches = keyOk && info.entered && info.derived === info.entered;
+    var hasEntered = !!(info && info.entered);
+    conn.appendChild(span("dot " + (keyOk ? "ok" : "bad")));
+    conn.appendChild((function () { var l = span(null, "Local helper connected"); l.style.fontWeight = "600"; return l; })());
+    if (!info || !info.privEntered) {
+      conn.appendChild(pill(false, "", "paste master private key →"));
+    } else if (!keyOk) {
+      conn.appendChild(pill(false, "", "key not valid"));
+      if (info.error) { var e = span(null, info.error); e.style.color = "var(--danger)"; e.style.fontSize = "12px"; conn.appendChild(e); }
+    } else {
+      conn.appendChild(pill(true, "signing key valid ✓", ""));
+      if (hasEntered) conn.appendChild(pill(matches, "matches public key ✓", "≠ entered public key!"));
+      conn.appendChild(span("sep"));
+      conn.appendChild(span("k", "pubkey"));
+      conn.appendChild(span("v", info.derived));
+    }
+  }
+
+  function refreshBanner() {
+    var priv = $("privKey").value.trim(), entered = $("pubKey").value.trim().replace(/^0x/i, "").toLowerCase();
+    if (!priv) { renderBanner({ privEntered: false }); return; }
+    post("/api/derive", { privateKey: priv })
+      .then(function (r) {
+        renderBanner({ privEntered: true, derived: r.ok ? r.publicKeyHex : null, entered: entered, error: r.ok ? null : r.error });
+      })
+      .catch(function () { renderBanner({ privEntered: true, error: "could not reach helper" }); });
+  }
+
+  function checkServer() {
+    return fetch("/api/info").then(function (r) { return r.json(); })
+      .then(function () { serverOk = true; }).catch(function () { serverOk = false; })
+      .then(function () { refreshBanner(); });
+  }
+
+  // ---- split preview ----
+  function renderSplit() {
+    var amount = $("s1_amount").value.trim(), subs = parseIds($("s1_subs").value);
+    var warn = "";
+    var badSub = subs.find(function (s){ return !digitsOnly(s); });
+    if (amount && !digitsOnly(amount)) warn = "Amount must be whole number in smallest units (digits only).";
+    else if (badSub) warn = "Sub-account IDs must be numeric — check: " + badSub;
+    $("s1_warn").textContent = warn;
+    var bd = $("s1_breakdown"), chips = $("s1_chips"), totals = $("s1_totals");
+    if (amount && digitsOnly(amount) && subs.length && !badSub) {
+      var parts = splitEven(amount, subs.length); chips.innerHTML = "";
+      var uneven = parts.some(function (p){ return p !== parts[0]; });
+      subs.forEach(function (id, i) {
+        var el = document.createElement("span"); el.className = "chip";
+        el.innerHTML = '<span class="id">' + id + '</span><span class="amt">' + groupDigits(parts[i].toString()) + '</span>';
+        chips.appendChild(el);
+      });
+      var sum = parts.reduce(function (a,b){ return a+b; }, 0n);
+      totals.innerHTML = '<b>' + subs.length + '</b> transfers · total out <b>' + groupDigits(sum.toString()) + '</b> ' + (uneven ? '· remainder distributed (±1 unit)' : '· split evenly');
+      bd.hidden = false;
+    } else bd.hidden = true;
+  }
+
+  // ---- Section 1: fund + split ----
+  $("s1_send").addEventListener("click", function () {
+    var s = settings();
+    var wallet = $("s1_wallet").value.trim(), chain = $("s1_chain").value.trim() || "bsc";
+    var amount = $("s1_amount").value.trim(), subs = parseIds($("s1_subs").value);
+    var wait = parseInt($("s1_wait").value, 10); if (isNaN(wait) || wait < 0) wait = 8;
+    if (!wallet) { $("s1_warn").textContent = "Enter the master wallet address."; return; }
+    if (!amount || !digitsOnly(amount)) { $("s1_warn").textContent = "Enter a valid total amount."; return; }
+    if (!subs.length || subs.some(function (x){ return !digitsOnly(x); })) { $("s1_warn").textContent = "Enter valid numeric sub-account IDs."; return; }
+    if (!s.masterAccountId) { $("s1_warn").textContent = "Set the Master account ID in Settings."; return; }
+    if (!s.privateKey) { $("s1_warn").textContent = "Paste the master private key in Settings."; return; }
+    if (!s.token) { $("s1_warn").textContent = "Set the deposit webhook token in Settings."; return; }
+    $("s1_warn").textContent = "";
+    if (!confirmProd("Deposit " + groupDigits(amount) + " " + s.asset + " to the master, then split to " + subs.length + " sub-account(s).")) return;
+    var parts = splitEven(amount, subs.length);
+    var res = $("s1_result"); res.className = "result show"; res.innerHTML = "";
+    var btn = $("s1_send"); busy(btn, true, "Working…");
+
+    var dep = pendingRow("Deposit → master (" + groupDigits(amount) + " " + s.asset + ")");
+    res.appendChild(dep.row);
+
+    post("/api/deposit", { baseUrl: s.baseUrl, prefix: s.prefix, wallet: wallet, chain: chain, asset: s.asset, amount: amount, token: s.token })
+      .then(function (o) {
+        dep.replace(o);
+        if (!o || !o.ok) throw new Error("deposit-failed");
+        // countdown then transfers
+        var waited = 0;
+        var wrow = pendingRow("Waiting " + wait + "s for deposit to settle…"); res.appendChild(wrow.row);
+        return new Promise(function (resolve) {
+          var iv = setInterval(function () {
+            waited++;
+            wrow.row.querySelector(".rlabel").textContent = "Waiting for deposit to settle… " + (wait - waited) + "s";
+            if (waited >= wait) { clearInterval(iv); wrow.row.remove(); resolve(); }
+          }, 1000);
+          if (wait === 0) { clearInterval(iv); wrow.row.remove(); resolve(); }
+        });
+      })
+      .then(function () {
+        // sequential transfers
+        var i = 0;
+        function next() {
+          if (i >= subs.length) { busy(btn, false); return; }
+          var id = subs[i], amt = parts[i].toString();
+          var pr = pendingRow("Transfer → sub " + id + " (" + groupDigits(amt) + " " + s.asset + ")");
+          res.appendChild(pr.row);
+          post("/api/transfer", { baseUrl: s.baseUrl, prefix: s.prefix, masterAccountId: s.masterAccountId, toAccountId: id, asset: s.asset, amount: amt, privateKey: s.privateKey })
+            .then(function (o) { pr.replace(o); i++; next(); })
+            .catch(function (e) { pr.replace({ error: String(e) }); i++; next(); });
+        }
+        next();
+      })
+      .catch(function () { busy(btn, false); });
+  });
+
+  // ---- Section 2: deposit ----
+  $("s2_send").addEventListener("click", function () {
+    var s = settings();
+    var wallet = $("s2_wallet").value.trim(), chain = $("s2_chain").value.trim() || "bsc", amount = $("s2_amount").value.trim();
+    if (!wallet) { $("s2_warn").textContent = "Enter the master wallet address."; return; }
+    if (!amount || !digitsOnly(amount)) { $("s2_warn").textContent = "Enter a valid amount."; return; }
+    if (!s.token) { $("s2_warn").textContent = "Set the deposit webhook token in Settings."; return; }
+    $("s2_warn").textContent = "";
+    if (!confirmProd("Deposit " + groupDigits(amount) + " " + s.asset + " to the master account.")) return;
+    var res = $("s2_result"); res.className = "result show"; res.innerHTML = "";
+    var pr = pendingRow("Deposit → master"); res.appendChild(pr.row);
+    var btn = $("s2_send"); busy(btn, true);
+    post("/api/deposit", { baseUrl: s.baseUrl, prefix: s.prefix, wallet: wallet, chain: chain, asset: s.asset, amount: amount, token: s.token })
+      .then(function (o) { pr.replace(o); }).catch(function (e){ pr.replace({ error: String(e) }); })
+      .finally(function () { busy(btn, false); });
+  });
+
+  // ---- Section 3: transfer ----
+  $("s3_send").addEventListener("click", function () {
+    var s = settings();
+    var sub = $("s3_sub").value.trim(), amount = $("s3_amount").value.trim();
+    if (!sub || !digitsOnly(sub)) { $("s3_warn").textContent = "Enter a valid sub-account ID."; return; }
+    if (!amount || !digitsOnly(amount)) { $("s3_warn").textContent = "Enter a valid amount."; return; }
+    if (!s.masterAccountId) { $("s3_warn").textContent = "Set the Master account ID in Settings."; return; }
+    if (!s.privateKey) { $("s3_warn").textContent = "Paste the master private key in Settings."; return; }
+    $("s3_warn").textContent = "";
+    if (!confirmProd("Transfer " + groupDigits(amount) + " " + s.asset + " from master to sub-account " + sub + ".")) return;
+    var res = $("s3_result"); res.className = "result show"; res.innerHTML = "";
+    var pr = pendingRow("Transfer → sub " + sub); res.appendChild(pr.row);
+    var btn = $("s3_send"); busy(btn, true);
+    post("/api/transfer", { baseUrl: s.baseUrl, prefix: s.prefix, masterAccountId: s.masterAccountId, toAccountId: sub, asset: s.asset, amount: amount, privateKey: s.privateKey })
+      .then(function (o) { pr.replace(o); }).catch(function (e){ pr.replace({ error: String(e) }); })
+      .finally(function () { busy(btn, false); });
+  });
+
+  ["s1_amount", "s1_subs"].forEach(function (id){ $(id).addEventListener("input", renderSplit); });
+
+  // persist all settings on change; re-validate the key when key fields change
+  SAVE_IDS.forEach(function (id) { $(id).addEventListener("input", saveAll); });
+  ["privKey", "pubKey"].forEach(function (id) { $(id).addEventListener("input", refreshBanner); });
+  $("env").addEventListener("change", function () { saveAll(); updateEnvUI(); });
+
+  loadSaved();
+  updateEnvUI();
+  renderSplit();
+  checkServer();
+})();
+</script>
+</body>
+</html>
