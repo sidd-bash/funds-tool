@@ -89,6 +89,19 @@
   .totals { margin-top:10px; font:12px/1.5 var(--mono); color:var(--ink-mute); font-variant-numeric:tabular-nums; }
   .totals b { color:var(--ink-soft); font-weight:600; }
 
+  /* recent operations */
+  .panel .head.between { justify-content:space-between; align-items:center; }
+  .history { display:flex; flex-direction:column; gap:8px; }
+  .hist-row { display:flex; align-items:center; gap:10px; padding:9px 12px; border:1px solid var(--line); border-radius:9px; background:var(--surface-2); }
+  .hist-type { font:600 10px/1 var(--mono); text-transform:uppercase; letter-spacing:.05em; padding:4px 7px; border-radius:5px; color:var(--accent-ink); background:var(--accent-wash); flex:none; }
+  .hist-type.prod { color:var(--danger); background:var(--danger-wash); }
+  .hist-sum { font:12.5px var(--mono); color:var(--ink); font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hist-time { margin-left:auto; font:11px var(--mono); color:var(--ink-mute); flex:none; }
+  .hist-actions { display:flex; gap:6px; flex:none; }
+  .btn.mini { padding:6px 10px; font-size:12px; }
+  .btn.icon { padding:6px 9px; font-size:12px; line-height:1; color:var(--ink-mute); }
+  .btn.icon:hover:not(:disabled) { color:var(--danger); border-color:var(--danger); }
+
   .actions { margin-top:18px; display:flex; align-items:center; gap:12px; }
   .btn { font:600 13px/1 var(--sans); border:1px solid var(--line-2); background:var(--surface); color:var(--ink); border-radius:8px; padding:10px 16px; cursor:pointer; display:inline-flex; gap:8px; align-items:center; transition:background .12s, border-color .12s, color .12s, opacity .12s; }
   .btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent-ink); }
@@ -161,6 +174,18 @@
       <div class="note plain" style="margin-top:16px">These values are remembered on this computer so you only enter them once. The private key is sent only to your own local helper (on this machine) to sign transfers — never anywhere else. Asset, chain and webhook token are pre-filled with the usual UAT values; change them only if needed.</div>
     </div>
   </details>
+
+  <!-- ============ RECENT OPERATIONS ============ -->
+  <section class="panel" id="historyPanel" hidden>
+    <div class="head between">
+      <div style="display:flex;align-items:baseline;gap:10px">
+        <span class="step">RECENT</span>
+        <div><h2>Recent operations</h2><p class="desc">Click Use to refill the form with a past operation.</p></div>
+      </div>
+      <button class="btn mini" id="hist_clear" type="button">Clear all</button>
+    </div>
+    <div class="body"><div class="history" id="historyList"></div></div>
+  </section>
 
   <!-- ============ SECTION 1: FUND + SPLIT ============ -->
   <section class="panel split">
@@ -283,8 +308,10 @@
     return window.confirm("⚠ PRODUCTION — this moves REAL funds.\n\n" + summary + "\n\nAre you sure you want to proceed?");
   }
 
-  // remember every setting on this computer so it's entered only once
-  var SAVE_IDS = ["env", "pathPrefix", "masterAcct", "asset", "webhookToken", "privKey", "pubKey"];
+  // remember every field on this computer so nothing has to be re-typed
+  var SAVE_IDS = ["env", "pathPrefix", "masterAcct", "asset", "webhookToken", "privKey", "pubKey",
+    "s1_wallet", "s1_chain", "s1_amount", "s1_wait", "s1_subs",
+    "s2_wallet", "s2_chain", "s2_amount", "s3_sub", "s3_amount"];
   function loadSaved() {
     SAVE_IDS.forEach(function (id) {
       try { var v = localStorage.getItem("funds." + id); if (v !== null) $(id).value = v; } catch (e) {}
@@ -410,6 +437,66 @@
     } else bd.hidden = true;
   }
 
+  // ---- recent operations (stored locally; NEVER includes the private key) ----
+  var HKEY = "funds.history", HCAP = 15;
+  var TYPE_LABEL = { s1: "Fund+Split", s2: "Deposit", s3: "Transfer" };
+  function loadHistory() { try { return JSON.parse(localStorage.getItem(HKEY) || "[]"); } catch (e) { return []; } }
+  function saveHistory(list) { try { localStorage.setItem(HKEY, JSON.stringify(list)); } catch (e) {} }
+  function sigOf(type, fields) { return type + "|" + JSON.stringify(fields); }
+  function addHistory(type, fields) {
+    var list = loadHistory();
+    var sig = sigOf(type, fields);
+    list = list.filter(function (e) { return sigOf(e.type, e.fields) !== sig; }); // dedupe: bump to top
+    list.unshift({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), ts: Date.now(), type: type, fields: fields });
+    if (list.length > HCAP) list = list.slice(0, HCAP);
+    saveHistory(list); renderHistory();
+  }
+  function deleteHistory(id) { saveHistory(loadHistory().filter(function (e) { return e.id !== id; })); renderHistory(); }
+  function timeAgo(ts) {
+    var s = Math.floor((Date.now() - ts) / 1000);
+    if (s < 60) return "just now";
+    var m = Math.floor(s / 60); if (m < 60) return m + "m ago";
+    var h = Math.floor(m / 60); if (h < 24) return h + "h ago";
+    return Math.floor(h / 24) + "d ago";
+  }
+  function histSummary(e) {
+    var f = e.fields, asset = f.asset || "";
+    if (e.type === "s1") { var n = parseIds(f.subs).length; return "Fund + split · " + groupDigits(f.amount) + " " + asset + " → " + n + " sub" + (n === 1 ? "" : "s"); }
+    if (e.type === "s2") return "Deposit · " + groupDigits(f.amount) + " " + asset;
+    if (e.type === "s3") return "Transfer · " + groupDigits(f.amount) + " " + asset + " → sub " + f.sub;
+    return "";
+  }
+  function renderHistory() {
+    var list = loadHistory(), panel = $("historyPanel"), wrap = $("historyList");
+    if (!list.length) { panel.hidden = true; return; }
+    panel.hidden = false; wrap.innerHTML = "";
+    list.forEach(function (e) {
+      var prod = e.fields.env === "prod";
+      var row = document.createElement("div"); row.className = "hist-row";
+      var t = document.createElement("span"); t.className = "hist-type" + (prod ? " prod" : "");
+      t.textContent = (prod ? "PROD " : "") + (TYPE_LABEL[e.type] || e.type); row.appendChild(t);
+      var sum = document.createElement("span"); sum.className = "hist-sum"; sum.textContent = histSummary(e); row.appendChild(sum);
+      var tm = document.createElement("span"); tm.className = "hist-time"; tm.textContent = timeAgo(e.ts); row.appendChild(tm);
+      var acts = document.createElement("span"); acts.className = "hist-actions";
+      var use = document.createElement("button"); use.className = "btn mini"; use.type = "button"; use.textContent = "Use";
+      use.addEventListener("click", function () { useEntry(e); }); acts.appendChild(use);
+      var del = document.createElement("button"); del.className = "btn icon"; del.type = "button"; del.textContent = "✕"; del.title = "Remove";
+      del.addEventListener("click", function () { deleteHistory(e.id); }); acts.appendChild(del);
+      row.appendChild(acts); wrap.appendChild(row);
+    });
+  }
+  function setVal(id, v) { if (v != null) $(id).value = v; }
+  function useEntry(e) {
+    var f = e.fields, target;
+    if (f.env) { $("env").value = f.env; updateEnvUI(); }
+    setVal("asset", f.asset);
+    if (e.type === "s1") { setVal("s1_wallet", f.wallet); setVal("s1_chain", f.chain); setVal("s1_amount", f.amount); setVal("s1_wait", f.wait); setVal("s1_subs", f.subs); renderSplit(); target = "s1_send"; }
+    else if (e.type === "s2") { setVal("s2_wallet", f.wallet); setVal("s2_chain", f.chain); setVal("s2_amount", f.amount); target = "s2_send"; }
+    else if (e.type === "s3") { setVal("s3_sub", f.sub); setVal("s3_amount", f.amount); target = "s3_send"; }
+    saveAll();
+    var el = $(target); if (el && el.closest(".panel")) el.closest(".panel").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   // ---- Section 1: fund + split ----
   $("s1_send").addEventListener("click", function () {
     var s = settings();
@@ -424,6 +511,7 @@
     if (!s.token) { $("s1_warn").textContent = "Set the deposit webhook token in Settings."; return; }
     $("s1_warn").textContent = "";
     if (!confirmProd("Deposit " + groupDigits(amount) + " " + s.asset + " to the master, then split to " + subs.length + " sub-account(s).")) return;
+    addHistory("s1", { env: s.env, asset: s.asset, wallet: wallet, chain: chain, amount: amount, wait: String(wait), subs: $("s1_subs").value.trim() });
     var parts = splitEven(amount, subs.length);
     var res = $("s1_result"); res.className = "result show"; res.innerHTML = "";
     var btn = $("s1_send"); busy(btn, true, "Working…");
@@ -473,6 +561,7 @@
     if (!s.token) { $("s2_warn").textContent = "Set the deposit webhook token in Settings."; return; }
     $("s2_warn").textContent = "";
     if (!confirmProd("Deposit " + groupDigits(amount) + " " + s.asset + " to the master account.")) return;
+    addHistory("s2", { env: s.env, asset: s.asset, wallet: wallet, chain: chain, amount: amount });
     var res = $("s2_result"); res.className = "result show"; res.innerHTML = "";
     var pr = pendingRow("Deposit → master"); res.appendChild(pr.row);
     var btn = $("s2_send"); busy(btn, true);
@@ -491,6 +580,7 @@
     if (!s.privateKey) { $("s3_warn").textContent = "Paste the master private key in Settings."; return; }
     $("s3_warn").textContent = "";
     if (!confirmProd("Transfer " + groupDigits(amount) + " " + s.asset + " from master to sub-account " + sub + ".")) return;
+    addHistory("s3", { env: s.env, asset: s.asset, sub: sub, amount: amount });
     var res = $("s3_result"); res.className = "result show"; res.innerHTML = "";
     var pr = pendingRow("Transfer → sub " + sub); res.appendChild(pr.row);
     var btn = $("s3_send"); busy(btn, true);
@@ -505,10 +595,12 @@
   SAVE_IDS.forEach(function (id) { $(id).addEventListener("input", saveAll); });
   ["privKey", "pubKey"].forEach(function (id) { $(id).addEventListener("input", refreshBanner); });
   $("env").addEventListener("change", function () { saveAll(); updateEnvUI(); });
+  $("hist_clear").addEventListener("click", function () { if (confirm("Clear all recent operations?")) { saveHistory([]); renderHistory(); } });
 
   loadSaved();
   updateEnvUI();
   renderSplit();
+  renderHistory();
   checkServer();
 })();
 </script>
