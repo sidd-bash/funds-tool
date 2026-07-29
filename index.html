@@ -156,7 +156,7 @@
   <div class="prodbar" id="prodbar">⚠ Production is selected — actions move REAL funds. Double-check every account ID and amount.</div>
 
   <!-- ============ SETTINGS ============ -->
-  <details class="panel settings" open>
+  <details class="panel settings" id="settingsPanel" open>
     <summary>
       <svg class="chev" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4 2l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Settings <span style="font-weight:400;color:var(--ink-mute);font-size:12.5px">— fill once, used by every section</span>
@@ -249,6 +249,18 @@
       <div class="actions"><button class="btn primary" id="s3_send" type="button">Send transfer</button></div>
       <div class="result" id="s3_result"></div>
     </div>
+  </section>
+
+  <!-- ============ SAVED MASTER ACCOUNTS ============ -->
+  <section class="panel" id="mastersPanel" hidden>
+    <div class="head between">
+      <div style="display:flex;align-items:baseline;gap:10px">
+        <span class="step">MASTERS</span>
+        <div><h2>Saved master accounts</h2><p class="desc">The last 10 key sets used on this browser. Click Use to fill the private key, public key, account ID and wallet.</p></div>
+      </div>
+      <button class="btn mini" id="masters_clear" type="button">Clear all</button>
+    </div>
+    <div class="body"><div class="history" id="mastersList"></div></div>
   </section>
 
   <footer>
@@ -366,7 +378,7 @@
   }
 
   // ---- connection banner ----
-  var serverOk = false;
+  var serverOk = false, currentDerivedPub = "";
   function pill(ok, textOk, textBad) {
     var p = document.createElement("span"); p.className = "pill " + (ok ? "good" : "bad"); p.textContent = ok ? textOk : textBad; return p;
   }
@@ -403,6 +415,7 @@
     if (!priv) { renderBanner({ privEntered: false }); return; }
     post("/api/derive", { privateKey: priv })
       .then(function (r) {
+        currentDerivedPub = r.ok ? r.publicKeyHex : "";
         renderBanner({ privEntered: true, derived: r.ok ? r.publicKeyHex : null, entered: entered, error: r.ok ? null : r.error });
       })
       .catch(function () { renderBanner({ privEntered: true, error: "could not reach helper" }); });
@@ -497,6 +510,67 @@
     var el = $(target); if (el && el.closest(".panel")) el.closest(".panel").scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
+  // ---- saved master accounts (LRU, max 10; local to this browser) ----
+  var MKEY = "funds.masters", MCAP = 10;
+  function loadMasters() { try { return JSON.parse(localStorage.getItem(MKEY) || "[]"); } catch (e) { return []; } }
+  function saveMasters(list) { try { localStorage.setItem(MKEY, JSON.stringify(list)); } catch (e) {} }
+  function shortHex(s, n) { s = String(s || ""); return s.length > n + 1 ? s.slice(0, n) + "…" : s; }
+  // record/refresh the master identity that was just used (keyed by private key)
+  function rememberMaster(walletAddress) {
+    var s = settings();
+    if (!s.privateKey) return; // deposits have no key — nothing to remember
+    var list = loadMasters();
+    var idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].privateKey === s.privateKey) { idx = i; break; }
+    var prev = idx >= 0 ? list[idx] : {};
+    var merged = {
+      id: prev.id || (Date.now() + "-" + Math.random().toString(36).slice(2, 7)),
+      ts: Date.now(),
+      accountId: s.masterAccountId || prev.accountId || "",
+      publicKey: s.publicKey || currentDerivedPub || prev.publicKey || "",
+      privateKey: s.privateKey,
+      walletAddress: walletAddress || prev.walletAddress || "",
+    };
+    if (idx >= 0) list.splice(idx, 1);
+    list.unshift(merged);
+    if (list.length > MCAP) list = list.slice(0, MCAP);
+    saveMasters(list); renderMasters();
+  }
+  function deleteMaster(id) { saveMasters(loadMasters().filter(function (e) { return e.id !== id; })); renderMasters(); }
+  function renderMasters() {
+    var list = loadMasters(), panel = $("mastersPanel"), wrap = $("mastersList");
+    if (!list.length) { panel.hidden = true; return; }
+    panel.hidden = false; wrap.innerHTML = "";
+    list.forEach(function (e) {
+      var row = document.createElement("div"); row.className = "hist-row";
+      var badge = document.createElement("span"); badge.className = "hist-type";
+      badge.textContent = e.accountId ? "acct " + e.accountId : "master"; row.appendChild(badge);
+      var sum = document.createElement("span"); sum.className = "hist-sum";
+      sum.textContent = "pub " + (e.publicKey ? shortHex(e.publicKey, 12) : "—")
+        + (e.walletAddress ? "  ·  wallet " + shortHex(e.walletAddress, 14) : "")
+        + "  ·  🔒 key saved";
+      row.appendChild(sum);
+      var tm = document.createElement("span"); tm.className = "hist-time"; tm.textContent = timeAgo(e.ts); row.appendChild(tm);
+      var acts = document.createElement("span"); acts.className = "hist-actions";
+      var use = document.createElement("button"); use.className = "btn mini"; use.type = "button"; use.textContent = "Use";
+      use.addEventListener("click", function () { useMaster(e); }); acts.appendChild(use);
+      var del = document.createElement("button"); del.className = "btn icon"; del.type = "button"; del.textContent = "✕"; del.title = "Remove";
+      del.addEventListener("click", function () { deleteMaster(e.id); }); acts.appendChild(del);
+      row.appendChild(acts); wrap.appendChild(row);
+    });
+  }
+  function useMaster(e) {
+    setVal("privKey", e.privateKey);
+    setVal("pubKey", e.publicKey);
+    setVal("masterAcct", e.accountId);
+    setVal("s1_wallet", e.walletAddress);
+    setVal("s2_wallet", e.walletAddress);
+    saveAll();
+    refreshBanner();
+    $("settingsPanel").open = true;
+    $("settingsPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   // ---- Section 1: fund + split ----
   $("s1_send").addEventListener("click", function () {
     var s = settings();
@@ -512,6 +586,7 @@
     $("s1_warn").textContent = "";
     if (!confirmProd("Deposit " + groupDigits(amount) + " " + s.asset + " to the master, then split to " + subs.length + " sub-account(s).")) return;
     addHistory("s1", { env: s.env, asset: s.asset, wallet: wallet, chain: chain, amount: amount, wait: String(wait), subs: $("s1_subs").value.trim() });
+    rememberMaster(wallet);
     var parts = splitEven(amount, subs.length);
     var res = $("s1_result"); res.className = "result show"; res.innerHTML = "";
     var btn = $("s1_send"); busy(btn, true, "Working…");
@@ -562,6 +637,7 @@
     $("s2_warn").textContent = "";
     if (!confirmProd("Deposit " + groupDigits(amount) + " " + s.asset + " to the master account.")) return;
     addHistory("s2", { env: s.env, asset: s.asset, wallet: wallet, chain: chain, amount: amount });
+    rememberMaster(wallet);
     var res = $("s2_result"); res.className = "result show"; res.innerHTML = "";
     var pr = pendingRow("Deposit → master"); res.appendChild(pr.row);
     var btn = $("s2_send"); busy(btn, true);
@@ -581,6 +657,7 @@
     $("s3_warn").textContent = "";
     if (!confirmProd("Transfer " + groupDigits(amount) + " " + s.asset + " from master to sub-account " + sub + ".")) return;
     addHistory("s3", { env: s.env, asset: s.asset, sub: sub, amount: amount });
+    rememberMaster("");
     var res = $("s3_result"); res.className = "result show"; res.innerHTML = "";
     var pr = pendingRow("Transfer → sub " + sub); res.appendChild(pr.row);
     var btn = $("s3_send"); busy(btn, true);
@@ -596,11 +673,13 @@
   ["privKey", "pubKey"].forEach(function (id) { $(id).addEventListener("input", refreshBanner); });
   $("env").addEventListener("change", function () { saveAll(); updateEnvUI(); });
   $("hist_clear").addEventListener("click", function () { if (confirm("Clear all recent operations?")) { saveHistory([]); renderHistory(); } });
+  $("masters_clear").addEventListener("click", function () { if (confirm("Remove all saved master accounts (including their stored keys) from this browser?")) { saveMasters([]); renderMasters(); } });
 
   loadSaved();
   updateEnvUI();
   renderSplit();
   renderHistory();
+  renderMasters();
   checkServer();
 })();
 </script>
