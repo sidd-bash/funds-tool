@@ -127,15 +127,20 @@
   .rmeta { margin-left:auto; color:var(--ink-mute); font:11px var(--mono); font-variant-numeric:tabular-nums; }
   pre.body { margin:0; padding:12px 14px; overflow-x:auto; background:var(--surface); font:12px/1.6 var(--mono); color:var(--ink); max-height:260px; overflow-y:auto; white-space:pre-wrap; word-break:break-word; }
 
-  /* cha-ching micro-animation */
-  .coin-pop { position:fixed; z-index:9999; pointer-events:none; font-size:20px; line-height:1; will-change:transform,opacity; animation:chaching .95s cubic-bezier(.2,.7,.2,1) forwards; }
+  /* cha-ching micro-animation — golden coin, drawn in CSS for consistent color */
+  .coin-pop { position:fixed; z-index:9999; pointer-events:none; width:18px; height:18px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; will-change:transform,opacity;
+    background:radial-gradient(circle at 34% 28%, #fff4bf 0%, #ffd851 32%, #e8a913 68%, #a9760a 100%);
+    box-shadow:0 1px 3px rgba(0,0,0,.28), inset 0 0 0 1.5px rgba(255,255,255,.4);
+    animation:chaching 1.35s cubic-bezier(.22,.68,.2,1) forwards; }
+  .coin-pop::after { content:"$"; font:700 10px/1 var(--mono); color:#8a5a00; opacity:.85; }
   @keyframes chaching {
     0%   { transform:translate(-50%,-50%) scale(.3) rotate(-16deg); opacity:0; }
-    16%  { transform:translate(-50%,-62%) scale(1.22) rotate(0deg); opacity:1; }
-    60%  { transform:translate(calc(-50% + var(--dx,0px)),-150%) scale(1) rotate(8deg); opacity:1; }
-    100% { transform:translate(calc(-50% + var(--dx,0px)),-270%) scale(.85) rotate(15deg); opacity:0; }
+    14%  { transform:translate(-50%,-64%) scale(1.2) rotate(0deg); opacity:1; }
+    62%  { transform:translate(calc(-50% + var(--dx,0px)),-155%) scale(1) rotate(7deg); opacity:1; }
+    100% { transform:translate(calc(-50% + var(--dx,0px)),-290%) scale(.82) rotate(13deg); opacity:0; }
   }
-  .rrow.cha { animation:rowpulse .85s ease-out; }
+  .rrow.cha { animation:rowpulse 1.1s ease-out; }
   @keyframes rowpulse {
     0%   { box-shadow:0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent); }
     100% { box-shadow:0 0 0 7px transparent; }
@@ -426,16 +431,16 @@
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     var rect = rowEl.getBoundingClientRect();
     var x = rect.right - 46, y = rect.top + rect.height / 2;
-    ["🪙", "🪙", "🪙"].forEach(function (c, i) {
+    for (var i = 0; i < 3; i++) {
       var el = document.createElement("span");
-      el.className = "coin-pop"; el.textContent = c;
+      el.className = "coin-pop"; // golden coin is drawn in CSS
       el.style.left = x + "px"; el.style.top = y + "px";
-      el.style.setProperty("--dx", ((i - 1) * 18) + "px");
-      el.style.animationDelay = (i * 70) + "ms";
+      el.style.setProperty("--dx", ((i - 1) * 16) + "px");
+      el.style.animationDelay = (i * 80) + "ms";
       document.body.appendChild(el);
-      el.addEventListener("animationend", function () { el.remove(); });
-      setTimeout(function () { if (el.parentNode) el.remove(); }, 1600);
-    });
+      el.addEventListener("animationend", function () { this.remove(); });
+      (function (node) { setTimeout(function () { if (node.parentNode) node.remove(); }, 2100); })(el);
+    }
   }
 
   // ---- connection banner ----
@@ -723,8 +728,9 @@
     var res = $("s3_result"); res.className = "result show"; res.innerHTML = "";
     var pr = pendingRow("Transfer → sub " + sub); res.appendChild(pr.row);
     var btn = $("s3_send"); busy(btn, true);
+    ensureAudio(); // unlock audio within this click gesture
     post("/api/transfer", { baseUrl: s.baseUrl, prefix: s.prefix, masterAccountId: s.masterAccountId, toAccountId: sub, asset: s.asset, amount: amount, privateKey: s.privateKey })
-      .then(function (o) { pr.replace(o); }).catch(function (e){ pr.replace({ error: String(e) }); })
+      .then(function (o) { var nr = pr.replace(o); if (o && o.ok) chaChing(nr); }).catch(function (e){ pr.replace({ error: String(e) }); })
       .finally(function () { busy(btn, false); });
   });
 

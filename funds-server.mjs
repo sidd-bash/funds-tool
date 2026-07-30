@@ -15,7 +15,7 @@
 // (The same logic is deployed to Vercel via the /api functions — see README.md.)
 
 import { createServer } from "node:http";
-import { readFileSync } from "node:fs";
+import { readFileSync, watch } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { spawn } from "node:child_process";
@@ -29,6 +29,29 @@ function arg(name, def) {
 }
 const PORT = parseInt(arg("port", "8787"), 10);
 
+// --- live reload (local helper only; the Vercel build serves index.html as-is) ---
+// The page holds an SSE connection to /__reload. Editing index.html pushes a
+// "reload" event; editing the server under `node --watch` kills the process, the
+// connection drops, and the client reloads as soon as the port answers again.
+const reloadClients = new Set();
+const RELOAD_SNIPPET = `<script>
+(function () {
+  var es;
+  function connect() {
+    es = new EventSource("/__reload");
+    es.onmessage = function () { location.reload(); };
+    es.onerror = function () { es.close(); setTimeout(retry, 300); };
+  }
+  function retry() {
+    fetch("/api/info", { cache: "no-store" })
+      .then(function () { location.reload(); })
+      .catch(function () { setTimeout(retry, 300); });
+  }
+  connect();
+})();
+</script>
+</body>`;
+
 function sendJson(res, code, obj) {
   const s = JSON.stringify(obj);
   res.writeHead(code, { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(s) });
@@ -38,8 +61,21 @@ function sendJson(res, code, obj) {
 const server = createServer(async (req, res) => {
   try {
     if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      return res.end(readFileSync(join(__dir, "index.html")));
+      const html = readFileSync(join(__dir, "index.html"), "utf8").replace("</body>", RELOAD_SNIPPET);
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(html);
+    }
+
+    if (req.method === "GET" && req.url === "/__reload") {
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-store",
+        Connection: "keep-alive",
+      });
+      res.write("retry: 300\n\n");
+      reloadClients.add(res);
+      req.on("close", () => reloadClients.delete(res));
+      return;
     }
 
     if (req.method === "GET" && req.url === "/api/info") {
@@ -108,6 +144,14 @@ const server = createServer(async (req, res) => {
   } catch (e) {
     sendJson(res, 500, { error: String((e && e.message) || e) });
   }
+});
+
+let reloadTimer = null;
+watch(join(__dir, "index.html"), () => {
+  clearTimeout(reloadTimer); // editors write in bursts — collapse them
+  reloadTimer = setTimeout(() => {
+    for (const c of reloadClients) c.write("data: reload\n\n");
+  }, 60);
 });
 
 server.listen(PORT, "127.0.0.1", () => {
