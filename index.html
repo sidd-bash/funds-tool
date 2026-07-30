@@ -127,6 +127,21 @@
   .rmeta { margin-left:auto; color:var(--ink-mute); font:11px var(--mono); font-variant-numeric:tabular-nums; }
   pre.body { margin:0; padding:12px 14px; overflow-x:auto; background:var(--surface); font:12px/1.6 var(--mono); color:var(--ink); max-height:260px; overflow-y:auto; white-space:pre-wrap; word-break:break-word; }
 
+  /* cha-ching micro-animation */
+  .coin-pop { position:fixed; z-index:9999; pointer-events:none; font-size:20px; line-height:1; will-change:transform,opacity; animation:chaching .95s cubic-bezier(.2,.7,.2,1) forwards; }
+  @keyframes chaching {
+    0%   { transform:translate(-50%,-50%) scale(.3) rotate(-16deg); opacity:0; }
+    16%  { transform:translate(-50%,-62%) scale(1.22) rotate(0deg); opacity:1; }
+    60%  { transform:translate(calc(-50% + var(--dx,0px)),-150%) scale(1) rotate(8deg); opacity:1; }
+    100% { transform:translate(calc(-50% + var(--dx,0px)),-270%) scale(.85) rotate(15deg); opacity:0; }
+  }
+  .rrow.cha { animation:rowpulse .85s ease-out; }
+  @keyframes rowpulse {
+    0%   { box-shadow:0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent); }
+    100% { box-shadow:0 0 0 7px transparent; }
+  }
+  @media (prefers-reduced-motion:reduce) { .coin-pop { display:none; } .rrow.cha { animation:none; } }
+
   .note { margin-top:14px; font-size:12.5px; color:var(--ink-soft); background:var(--warn-wash); border:1px solid color-mix(in srgb, var(--warn) 35%, var(--line)); border-left:3px solid var(--warn); border-radius:8px; padding:10px 12px; }
   .note.plain { background:var(--surface-2); border-color:var(--line); border-left-color:var(--line-2); color:var(--ink-mute); }
   footer { margin-top:28px; color:var(--ink-mute); font-size:12px; line-height:1.7; }
@@ -142,6 +157,7 @@
     </div>
     <div style="display:flex;align-items:center;flex:none">
       <span class="env" id="envBadge"><b></b>UAT</span>
+      <button class="theme-toggle" id="soundBtn" type="button" title="Toggle cha-ching sound">🔊</button>
       <button class="theme-toggle" id="themeBtn" type="button">Theme</button>
     </div>
   </header>
@@ -369,12 +385,57 @@
     var lb = document.createElement("span"); lb.className = "rlabel"; lb.textContent = label;
     head.appendChild(st); head.appendChild(lb);
     row.appendChild(head);
-    return { row: row, replace: function (o) { row.replaceWith(makeRow(label, o)); } };
+    return { row: row, replace: function (o) { var nr = makeRow(label, o); row.replaceWith(nr); return nr; } };
   }
   function busy(btn, on, labelWhenBusy) {
     btn.disabled = on;
     if (on) { btn._label = btn.textContent; btn.innerHTML = '<span class="spin"></span>' + (labelWhenBusy || "Sending…"); }
     else if (btn._label) { btn.textContent = btn._label; }
+  }
+
+  // ---- cha-ching: sound + coin burst on each successful transfer ----
+  var soundOn = true, audioCtx = null;
+  try { soundOn = localStorage.getItem("funds.sound") !== "off"; } catch (e) {}
+  function paintSound() { $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; }
+  function ensureAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) {}
+  }
+  function chaChingSound() {
+    if (!soundOn || !audioCtx) return;
+    try {
+      var now = audioCtx.currentTime;
+      [[988, 0], [1319, 0.09]].forEach(function (p) {   // two-note register "ching" (B5 → E6)
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "triangle"; o.frequency.value = p[0];
+        var t = now + p[1];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.17, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + 0.4);
+      });
+    } catch (e) {}
+  }
+  function chaChing(rowEl) {
+    chaChingSound();
+    if (!rowEl) return;
+    rowEl.classList.add("cha");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var rect = rowEl.getBoundingClientRect();
+    var x = rect.right - 46, y = rect.top + rect.height / 2;
+    ["🪙", "🪙", "🪙"].forEach(function (c, i) {
+      var el = document.createElement("span");
+      el.className = "coin-pop"; el.textContent = c;
+      el.style.left = x + "px"; el.style.top = y + "px";
+      el.style.setProperty("--dx", ((i - 1) * 18) + "px");
+      el.style.animationDelay = (i * 70) + "ms";
+      document.body.appendChild(el);
+      el.addEventListener("animationend", function () { el.remove(); });
+      setTimeout(function () { if (el.parentNode) el.remove(); }, 1600);
+    });
   }
 
   // ---- connection banner ----
@@ -590,6 +651,7 @@
     var parts = splitEven(amount, subs.length);
     var res = $("s1_result"); res.className = "result show"; res.innerHTML = "";
     var btn = $("s1_send"); busy(btn, true, "Working…");
+    ensureAudio(); // unlock audio within this click gesture so per-transfer sounds play
 
     var dep = pendingRow("Deposit → master (" + groupDigits(amount) + " " + s.asset + ")");
     res.appendChild(dep.row);
@@ -619,7 +681,7 @@
           var pr = pendingRow("Transfer → sub " + id + " (" + groupDigits(amt) + " " + s.asset + ")");
           res.appendChild(pr.row);
           post("/api/transfer", { baseUrl: s.baseUrl, prefix: s.prefix, masterAccountId: s.masterAccountId, toAccountId: id, asset: s.asset, amount: amt, privateKey: s.privateKey })
-            .then(function (o) { pr.replace(o); i++; next(); })
+            .then(function (o) { var nr = pr.replace(o); if (o && o.ok) chaChing(nr); i++; next(); })
             .catch(function (e) { pr.replace({ error: String(e) }); i++; next(); });
         }
         next();
@@ -672,11 +734,18 @@
   SAVE_IDS.forEach(function (id) { $(id).addEventListener("input", saveAll); });
   ["privKey", "pubKey"].forEach(function (id) { $(id).addEventListener("input", refreshBanner); });
   $("env").addEventListener("change", function () { saveAll(); updateEnvUI(); });
+  $("soundBtn").addEventListener("click", function () {
+    soundOn = !soundOn;
+    try { localStorage.setItem("funds.sound", soundOn ? "on" : "off"); } catch (e) {}
+    paintSound();
+    if (soundOn) { ensureAudio(); chaChingSound(); } // preview on enable
+  });
   $("hist_clear").addEventListener("click", function () { if (confirm("Clear all recent operations?")) { saveHistory([]); renderHistory(); } });
   $("masters_clear").addEventListener("click", function () { if (confirm("Remove all saved master accounts (including their stored keys) from this browser?")) { saveMasters([]); renderMasters(); } });
 
   loadSaved();
   updateEnvUI();
+  paintSound();
   renderSplit();
   renderHistory();
   renderMasters();
