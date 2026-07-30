@@ -424,11 +424,16 @@
       });
     } catch (e) {}
   }
+  function haptic() {
+    // Web Vibration API — supported on Android; iOS Safari ignores it (no-op).
+    try { if (navigator.vibrate) navigator.vibrate([12, 40, 18]); } catch (e) {}
+  }
   function chaChing(rowEl) {
     chaChingSound();
     if (!rowEl) return;
     rowEl.classList.add("cha");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    haptic();
     var rect = rowEl.getBoundingClientRect();
     var x = rect.right - 46, y = rect.top + rect.height / 2;
     for (var i = 0; i < 3; i++) {
