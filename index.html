@@ -105,6 +105,33 @@
   .totals { margin-top:11px; font:12px/1.5 var(--mono); color:var(--ink-mute); font-variant-numeric:tabular-nums; }
   .totals b { color:var(--ink-soft); font-weight:600; }
 
+  /* money-flow diagram (Fund & Split) — master → each sub-account */
+  .flow { width:100%; }
+  .flow-master { display:inline-flex; align-items:center; gap:9px; padding:9px 14px; border:1px solid var(--line-2); border-radius:12px; background:var(--surface-2); transition:border-color .15s, box-shadow .15s; }
+  .flow-master .m-ic { color:var(--accent); font-size:13px; }
+  .flow-master .m-label { font:600 10px/1 var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--ink-mute); }
+  .flow-master .m-amt { font:600 13px var(--mono); font-variant-numeric:tabular-nums; color:var(--ink); }
+  .flow-master.active { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent); }
+  .flow-master.done { border-color:var(--good); }
+  .flow-master.done .m-ic { color:var(--good); }
+  .flow-stem { width:2px; height:14px; margin-left:15px; background:var(--line-2); }
+  .flow-branches { position:relative; display:flex; flex-direction:column; }
+  .flow-branch { position:relative; display:flex; align-items:center; gap:10px; padding:6px 0 6px 34px; min-height:38px; }
+  .flow-branch::before { content:""; position:absolute; left:15px; top:0; bottom:0; width:2px; background:var(--line-2); }
+  .flow-branch:last-child::before { bottom:auto; height:50%; }
+  .flow-branch::after { content:""; position:absolute; left:15px; top:50%; width:16px; height:2px; background:var(--line-2); transform:translateY(-1px); }
+  .flow-node { display:inline-flex; align-items:center; padding:5px 12px; border:1px solid var(--line-2); border-radius:999px; background:var(--surface); font:12px var(--mono); color:var(--ink); transition:border-color .15s, color .15s, box-shadow .15s; }
+  .flow-amt { margin-left:auto; padding-left:14px; font:600 12px var(--mono); font-variant-numeric:tabular-nums; color:var(--accent-ink); transition:color .15s; }
+  .flow-branch.active .flow-node { border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent); }
+  .flow-branch.active::after { background:linear-gradient(90deg,var(--line-2) 0%,var(--accent) 50%,var(--line-2) 100%); background-size:220% 100%; animation:flowmove .9s linear infinite; }
+  @keyframes flowmove { from { background-position:120% 0; } to { background-position:-120% 0; } }
+  .flow-branch.done .flow-node { border-color:var(--good); color:var(--good); }
+  .flow-branch.done .flow-node::after { content:"✓"; margin-left:7px; font-weight:700; }
+  .flow-branch.done .flow-amt { color:var(--good); }
+  .flow-branch.fail .flow-node { border-color:var(--danger); color:var(--danger); }
+  .flow-branch.fail .flow-amt { color:var(--danger); }
+  @media (prefers-reduced-motion:reduce){ .flow-branch.active::after { animation:none; } }
+
   .actions { margin-top:22px; display:flex; align-items:center; gap:12px; }
   .btn { font:600 13px/1 var(--sans); border:1px solid var(--line-2); background:transparent; color:var(--ink); border-radius:10px; padding:11px 18px; cursor:pointer; display:inline-flex; gap:8px; align-items:center; transition:background .14s, border-color .14s, color .14s, opacity .14s, transform .04s; }
   .btn:hover:not(:disabled) { border-color:var(--ink-mute); }
@@ -270,7 +297,7 @@
             </div>
             <div class="warnline" id="s1_warn"></div>
             <div class="breakdown" id="s1_breakdown" hidden>
-              <div class="cap">Each sub-account receives:</div>
+              <div class="cap">Money flow — master to each sub-account:</div>
               <div class="chips" id="s1_chips"></div>
               <div class="totals" id="s1_totals"></div>
             </div>
@@ -607,16 +634,27 @@
     if (amount && !digitsOnly(amount)) warn = "Amount must be whole number in smallest units (digits only).";
     else if (badSub) warn = "Sub-account IDs must be numeric — check: " + badSub;
     $("s1_warn").textContent = warn;
-    var bd = $("s1_breakdown"), chips = $("s1_chips"), totals = $("s1_totals");
+    var bd = $("s1_breakdown"), host = $("s1_chips"), totals = $("s1_totals");
+    var asset = $("asset").value.trim();
     if (amount && digitsOnly(amount) && subs.length && !badSub) {
-      var parts = splitEven(amount, subs.length); chips.innerHTML = "";
-      var uneven = parts.some(function (p){ return p !== parts[0]; });
+      var parts = splitEven(amount, subs.length);
+      var sum = parts.reduce(function (a, b) { return a + b; }, 0n);
+      var uneven = parts.some(function (p) { return p !== parts[0]; });
+      host.innerHTML = "";
+      var flow = document.createElement("div"); flow.className = "flow";
+      var master = document.createElement("div"); master.className = "flow-master"; master.id = "flowMaster";
+      master.innerHTML = '<span class="m-ic">◆</span><span class="m-label">Master</span><span class="m-amt">' + groupDigits(sum.toString()) + (asset ? " " + asset : "") + '</span>';
+      flow.appendChild(master);
+      flow.appendChild((function () { var s = document.createElement("div"); s.className = "flow-stem"; return s; })());
+      var branches = document.createElement("div"); branches.className = "flow-branches";
       subs.forEach(function (id, i) {
-        var el = document.createElement("span"); el.className = "chip-amt";
-        el.innerHTML = '<span class="id">' + id + '</span><span class="amt">' + groupDigits(parts[i].toString()) + '</span>';
-        chips.appendChild(el);
+        var b = document.createElement("div"); b.className = "flow-branch"; b.setAttribute("data-sub", id);
+        var node = document.createElement("span"); node.className = "flow-node"; node.textContent = "sub " + id;
+        var amt = document.createElement("span"); amt.className = "flow-amt"; amt.textContent = groupDigits(parts[i].toString());
+        b.appendChild(node); b.appendChild(amt); branches.appendChild(b);
       });
-      var sum = parts.reduce(function (a,b){ return a+b; }, 0n);
+      flow.appendChild(branches);
+      host.appendChild(flow);
       totals.innerHTML = '<b>' + subs.length + '</b> transfers · total out <b>' + groupDigits(sum.toString()) + '</b> ' + (uneven ? '· remainder distributed (±1 unit)' : '· split evenly');
       bd.hidden = false;
     } else bd.hidden = true;
@@ -768,6 +806,11 @@
     var btn = $("s1_send"); busy(btn, true, "Working…");
     ensureAudio();
 
+    // reset the money-flow diagram and pulse the master while it funds
+    var fm = $("flowMaster");
+    document.querySelectorAll(".flow-branch").forEach(function (b) { b.classList.remove("active", "done", "fail"); });
+    if (fm) { fm.classList.remove("done", "fail"); fm.classList.add("active"); }
+
     var dep = pendingRow("Deposit → master (" + groupDigits(amount) + " " + s.asset + ")");
     res.appendChild(dep.row);
 
@@ -775,6 +818,7 @@
       .then(function (o) {
         dep.replace(o);
         if (!o || !o.ok) throw new Error("deposit-failed");
+        if (fm) { fm.classList.remove("active"); fm.classList.add("done"); } // master funded
         var waited = 0;
         var wrow = pendingRow("Waiting " + wait + "s for deposit to settle…"); res.appendChild(wrow.row);
         return new Promise(function (resolve) {
@@ -791,11 +835,22 @@
         function next() {
           if (i >= subs.length) { busy(btn, false); return; }
           var id = subs[i], amt = parts[i].toString();
+          var branchEl = document.querySelector('.flow-branch[data-sub="' + id + '"]');
+          if (branchEl) branchEl.classList.add("active"); // money flowing to this sub
           var pr = pendingRow("Transfer → sub " + id + " (" + groupDigits(amt) + " " + s.asset + ")");
           res.appendChild(pr.row);
           post("/api/transfer", { baseUrl: s.baseUrl, prefix: s.prefix, masterAccountId: s.masterAccountId, toAccountId: id, asset: s.asset, amount: amt, privateKey: s.privateKey })
-            .then(function (o) { var nr = pr.replace(o); if (o && o.ok) chaChing(nr); i++; next(); })
-            .catch(function (e) { pr.replace({ error: String(e) }); i++; next(); });
+            .then(function (o) {
+              var nr = pr.replace(o);
+              if (branchEl) { branchEl.classList.remove("active"); branchEl.classList.add(o && o.ok ? "done" : "fail"); }
+              if (o && o.ok) chaChing(nr);
+              i++; next();
+            })
+            .catch(function (e) {
+              pr.replace({ error: String(e) });
+              if (branchEl) { branchEl.classList.remove("active"); branchEl.classList.add("fail"); }
+              i++; next();
+            });
         }
         next();
       })
