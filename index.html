@@ -32,44 +32,56 @@
 
   * { box-sizing: border-box; }
   body { margin:0; background:var(--ground); color:var(--ink); font-family:var(--sans); line-height:1.55; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
-  .wrap { max-width:840px; margin:0 auto; padding:60px 24px 100px; }
+  body.locked { overflow:hidden; }
 
-  header.top { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:10px; }
-  h1 { font-family:var(--serif); font-weight:600; font-size:32px; line-height:1.12; margin:0 0 8px; letter-spacing:-.005em; text-wrap:balance; }
-  .sub { color:var(--ink-soft); font-size:15px; line-height:1.6; margin:0; max-width:62ch; }
-  .env { flex:none; font:600 10.5px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-soft); background:transparent; border:1px solid var(--line-2); padding:6px 10px; border-radius:999px; display:inline-flex; gap:6px; align-items:center; }
-  .env b { width:6px; height:6px; border-radius:50%; background:var(--accent); }
-  .env.prod { color:var(--danger); background:var(--danger-wash); border-color:color-mix(in srgb, var(--danger) 45%, var(--line)); }
-  .env.prod b { background:var(--danger); }
-  .prodbar { display:none; margin-top:16px; align-items:center; gap:10px; padding:12px 16px; border-radius:12px; font-size:13px; font-weight:600; color:var(--danger); background:var(--danger-wash); border:1px solid color-mix(in srgb, var(--danger) 40%, var(--line)); border-left:3px solid var(--danger); }
+  /* ---- sticky top bar ---- */
+  .topbar { position:sticky; top:0; z-index:50; background:var(--ground); border-bottom:1px solid var(--line); }
+  .topbar-inner { max-width:1080px; margin:0 auto; display:flex; align-items:center; gap:12px; padding:11px 22px; }
+  .brand { display:flex; align-items:center; gap:9px; font-family:var(--serif); font-weight:600; font-size:16px; letter-spacing:.005em; white-space:nowrap; }
+  .brand-mark { color:var(--accent); font-size:15px; }
+  .spacer { flex:1; }
+  .topbar-controls { display:flex; align-items:center; gap:8px; min-width:0; }
+  .iconbtn { display:inline-flex; align-items:center; justify-content:center; min-width:34px; height:34px; padding:0 9px; border:1px solid var(--line-2); background:transparent; color:var(--ink-soft); border-radius:9px; cursor:pointer; font:13px var(--sans); transition:border-color .12s,color .12s,background .12s; }
+  .iconbtn:hover { color:var(--ink); border-color:var(--ink-mute); }
+  .iconbtn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .env-select { width:auto; min-width:92px; height:34px; padding:0 30px 0 12px; border-radius:999px; font:600 11px var(--mono); text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft); }
+  body.is-prod .env-select { color:var(--danger); border-color:color-mix(in srgb,var(--danger) 45%,var(--line)); background:var(--danger-wash); }
+  .chip { display:inline-flex; align-items:center; gap:7px; height:34px; max-width:230px; padding:0 12px; border:1px solid var(--line-2); background:transparent; border-radius:999px; cursor:pointer; font:600 12px var(--mono); color:var(--ink-soft); }
+  .chip .cdot { width:7px; height:7px; border-radius:50%; background:var(--ink-mute); flex:none; }
+  .chip .ctext { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chip.chip-ok { color:var(--good); border-color:color-mix(in srgb,var(--good) 40%,var(--line)); }
+  .chip.chip-ok .cdot { background:var(--good); }
+  .chip.chip-warn { color:var(--warn); border-color:color-mix(in srgb,var(--warn) 42%,var(--line)); }
+  .chip.chip-warn .cdot { background:var(--warn); }
+  .chip.chip-bad { color:var(--danger); border-color:color-mix(in srgb,var(--danger) 42%,var(--line)); }
+  .chip.chip-bad .cdot { background:var(--danger); }
+
+  .container { max-width:1080px; margin:0 auto; padding:22px 22px 90px; }
+
+  .prodbar { display:none; margin-bottom:18px; align-items:center; gap:10px; padding:12px 16px; border-radius:12px; font-size:13px; font-weight:600; color:var(--danger); background:var(--danger-wash); border:1px solid color-mix(in srgb, var(--danger) 40%, var(--line)); border-left:3px solid var(--danger); }
   body.is-prod .prodbar { display:flex; }
-  .theme-toggle { background:none; border:1px solid var(--line-2); color:var(--ink-mute); border-radius:999px; padding:6px 11px; cursor:pointer; font:12px var(--sans); margin-left:8px; transition:border-color .12s,color .12s; }
-  .theme-toggle:hover { color:var(--ink-soft); border-color:var(--ink-mute); }
 
-  /* connection banner */
-  .conn { margin-top:22px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:13px 16px; border-radius:12px; border:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow); font-size:13px; }
-  .dot { width:8px; height:8px; border-radius:50%; flex:none; }
-  .dot.ok { background:var(--good); } .dot.bad { background:var(--danger); }
-  .conn .k { font:11.5px var(--mono); color:var(--ink-mute); }
-  .conn .v { font:11.5px var(--mono); color:var(--ink-soft); word-break:break-all; }
-  .conn .pill { font:600 10.5px/1 var(--mono); text-transform:uppercase; letter-spacing:.06em; padding:4px 9px; border-radius:999px; }
-  .pill.good { color:var(--good); background:var(--good-wash); } .pill.bad { color:var(--danger); background:var(--danger-wash); }
-  .conn .sep { width:1px; align-self:stretch; background:var(--line); }
+  /* ---- cockpit layout ---- */
+  .cockpit { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:24px; align-items:start; }
+  .main { min-width:0; }
 
-  .panel { background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); margin-top:16px; overflow:hidden; }
+  /* segmented tabs */
+  .tabs { display:inline-flex; gap:4px; padding:4px; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; margin-bottom:16px; }
+  .tab { border:none; background:transparent; color:var(--ink-soft); font:600 13px var(--sans); padding:9px 16px; border-radius:9px; cursor:pointer; transition:background .12s,color .12s; }
+  .tab:hover { color:var(--ink); }
+  .tab.active { background:var(--surface); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.06); }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  .pane { display:none; }
+  .pane.active { display:block; }
+
+  /* ---- panels ---- */
+  .panel { background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); overflow:hidden; }
   .panel > .head { display:flex; align-items:baseline; gap:12px; padding:22px 26px 18px; }
   .panel.split > .head { box-shadow:inset 2px 0 0 var(--accent); }
-  .step { font:600 10px/1 var(--mono); color:var(--ink-mute); letter-spacing:.14em; }
   .panel h2 { font-family:var(--serif); font-weight:600; font-size:20px; margin:0; letter-spacing:0; }
   .panel .desc { color:var(--ink-mute); font-size:13.5px; line-height:1.5; margin:5px 0 0; }
   .panel .body { padding:6px 26px 26px; }
-
-  details.settings > summary { list-style:none; cursor:pointer; padding:18px 26px; display:flex; align-items:center; gap:10px; font-weight:600; font-size:14px; }
-  details.settings > summary::-webkit-details-marker { display:none; }
-  details.settings[open] > summary { padding-bottom:8px; }
-  .chev { transition:transform .15s ease; color:var(--ink-mute); }
-  details[open] .chev { transform:rotate(90deg); }
-  .settings .body { padding-top:0; }
 
   .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 20px; }
   @media (max-width:620px){ .grid { grid-template-columns:1fr; } }
@@ -88,24 +100,10 @@
   .breakdown { margin-top:18px; }
   .breakdown .cap { font-size:12px; color:var(--ink-mute); margin-bottom:9px; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; }
-  .chip { display:inline-flex; align-items:baseline; gap:8px; background:var(--surface-2); border:1px solid var(--line-2); border-radius:999px; padding:5px 12px; font:12.5px/1 var(--mono); font-variant-numeric:tabular-nums; }
-  .chip .id { color:var(--ink-mute); } .chip .amt { color:var(--accent-ink); font-weight:600; }
+  .chip-amt { display:inline-flex; align-items:baseline; gap:8px; background:var(--surface-2); border:1px solid var(--line-2); border-radius:999px; padding:5px 12px; font:12.5px/1 var(--mono); font-variant-numeric:tabular-nums; }
+  .chip-amt .id { color:var(--ink-mute); } .chip-amt .amt { color:var(--accent-ink); font-weight:600; }
   .totals { margin-top:11px; font:12px/1.5 var(--mono); color:var(--ink-mute); font-variant-numeric:tabular-nums; }
   .totals b { color:var(--ink-soft); font-weight:600; }
-
-  /* recent operations / saved masters */
-  .panel .head.between { justify-content:space-between; align-items:center; }
-  .history { display:flex; flex-direction:column; gap:8px; }
-  .hist-row { display:flex; align-items:center; gap:11px; padding:11px 14px; border:1px solid var(--line); border-radius:12px; background:transparent; transition:border-color .12s, background .12s; }
-  .hist-row:hover { border-color:var(--line-2); background:var(--surface-2); }
-  .hist-type { font:600 10px/1 var(--mono); text-transform:uppercase; letter-spacing:.06em; padding:5px 8px; border-radius:999px; color:var(--ink-soft); background:var(--surface-2); border:1px solid var(--line-2); flex:none; }
-  .hist-type.prod { color:var(--danger); background:var(--danger-wash); border-color:color-mix(in srgb, var(--danger) 35%, var(--line)); }
-  .hist-sum { font:12.5px var(--mono); color:var(--ink); font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .hist-time { margin-left:auto; font:11px var(--mono); color:var(--ink-mute); flex:none; }
-  .hist-actions { display:flex; gap:6px; flex:none; }
-  .btn.mini { padding:6px 12px; font-size:12px; }
-  .btn.icon { padding:6px 9px; font-size:12px; line-height:1; color:var(--ink-mute); }
-  .btn.icon:hover:not(:disabled) { color:var(--danger); border-color:var(--danger); }
 
   .actions { margin-top:22px; display:flex; align-items:center; gap:12px; }
   .btn { font:600 13px/1 var(--sans); border:1px solid var(--line-2); background:transparent; color:var(--ink); border-radius:10px; padding:11px 18px; cursor:pointer; display:inline-flex; gap:8px; align-items:center; transition:background .14s, border-color .14s, color .14s, opacity .14s, transform .04s; }
@@ -115,6 +113,9 @@
   .btn.primary { background:var(--ink); border-color:var(--ink); color:var(--ground); }
   .btn.primary:hover:not(:disabled) { opacity:.88; }
   .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .btn.mini { padding:6px 12px; font-size:12px; }
+  .btn.icon { padding:6px 9px; font-size:12px; line-height:1; color:var(--ink-mute); }
+  .btn.icon:hover:not(:disabled) { color:var(--danger); border-color:var(--danger); }
   .spin { width:14px; height:14px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .6s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
   @media (prefers-reduced-motion:reduce){ .spin { animation:none; } }
@@ -133,7 +134,48 @@
   .rmeta { margin-left:auto; color:var(--ink-mute); font:11px var(--mono); font-variant-numeric:tabular-nums; }
   pre.body { margin:0; padding:13px 15px; overflow-x:auto; background:var(--surface); font:12px/1.6 var(--mono); color:var(--ink); max-height:260px; overflow-y:auto; white-space:pre-wrap; word-break:break-word; }
 
-  /* cha-ching micro-animation — golden coin, drawn in CSS for consistent color */
+  /* ---- context rail ---- */
+  .rail { min-width:0; }
+  .rail-inner { display:flex; flex-direction:column; gap:14px; }
+  .rail-card { }
+  .rail-head { display:flex; align-items:center; justify-content:space-between; padding:16px 18px 10px; }
+  .rail-title { font:600 11px/1 var(--mono); letter-spacing:.13em; text-transform:uppercase; color:var(--ink-mute); }
+  .rail-card .body { padding:0 14px 16px; }
+  .rail-empty { font-size:12.5px; line-height:1.55; color:var(--ink-mute); padding:20px 6px; }
+  .history { display:flex; flex-direction:column; gap:8px; }
+  .hist-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:transparent; transition:border-color .12s, background .12s; }
+  .hist-row:hover { border-color:var(--line-2); background:var(--surface-2); }
+  .hist-type { font:600 9.5px/1 var(--mono); text-transform:uppercase; letter-spacing:.05em; padding:5px 7px; border-radius:999px; color:var(--ink-soft); background:var(--surface-2); border:1px solid var(--line-2); flex:none; }
+  .hist-type.prod { color:var(--danger); background:var(--danger-wash); border-color:color-mix(in srgb, var(--danger) 35%, var(--line)); }
+  .hist-sum { font:12px var(--mono); color:var(--ink); font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hist-time { margin-left:auto; font:11px var(--mono); color:var(--ink-mute); flex:none; }
+  .rail .hist-time { display:none; }
+  .hist-actions { display:flex; gap:6px; flex:none; margin-left:auto; }
+
+  /* ---- settings drawer + scrim ---- */
+  .scrim { position:fixed; inset:0; background:rgba(12,9,4,.4); opacity:0; pointer-events:none; transition:opacity .2s ease; z-index:55; }
+  .scrim.show { opacity:1; pointer-events:auto; }
+  .drawer { position:fixed; top:0; right:0; height:100%; width:min(430px,92vw); z-index:70; background:var(--surface); border-left:1px solid var(--line); box-shadow:-24px 0 60px -34px rgba(0,0,0,.55); transform:translateX(101%); transition:transform .28s cubic-bezier(.2,.7,.2,1); display:flex; flex-direction:column; }
+  .drawer.open { transform:translateX(0); }
+  .drawer-head { display:flex; align-items:center; justify-content:space-between; padding:20px 22px 15px; border-bottom:1px solid var(--line); }
+  .drawer-head h2 { font-family:var(--serif); font-weight:600; font-size:20px; margin:0; }
+  .drawer-body { padding:20px 22px 34px; overflow-y:auto; }
+
+  .conn { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:13px 15px; border-radius:12px; border:1px solid var(--line); background:var(--surface-2); font-size:13px; margin-bottom:18px; }
+  .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+  .dot.ok { background:var(--good); } .dot.bad { background:var(--danger); }
+  .conn .k { font:11.5px var(--mono); color:var(--ink-mute); }
+  .conn .v { font:11.5px var(--mono); color:var(--ink-soft); word-break:break-all; }
+  .conn .pill { font:600 10.5px/1 var(--mono); text-transform:uppercase; letter-spacing:.06em; padding:4px 9px; border-radius:999px; }
+  .pill.good { color:var(--good); background:var(--good-wash); } .pill.bad { color:var(--danger); background:var(--danger-wash); }
+  .conn .sep { width:1px; align-self:stretch; background:var(--line); }
+
+  .note { margin-top:16px; font-size:12.5px; line-height:1.55; color:var(--ink-soft); background:var(--warn-wash); border:1px solid color-mix(in srgb, var(--warn) 30%, var(--line)); border-left:3px solid var(--warn); border-radius:10px; padding:11px 14px; }
+  .note.plain { background:var(--surface-2); border-color:var(--line); border-left-color:var(--line-2); color:var(--ink-mute); }
+  footer { margin-top:26px; color:var(--ink-mute); font-size:12px; line-height:1.7; }
+  footer b { color:var(--ink-soft); } footer code { font:11.5px var(--mono); background:var(--surface-2); border:1px solid var(--line); padding:1px 5px; border-radius:5px; }
+
+  /* ---- cha-ching micro-animation — golden coin, drawn in CSS ---- */
   .coin-pop { position:fixed; z-index:9999; pointer-events:none; width:18px; height:18px; border-radius:50%;
     display:flex; align-items:center; justify-content:center; will-change:transform,opacity;
     background:radial-gradient(circle at 34% 28%, #fff4bf 0%, #ffd851 32%, #e8a913 68%, #a9760a 100%);
@@ -153,147 +195,164 @@
   }
   @media (prefers-reduced-motion:reduce) { .coin-pop { display:none; } .rrow.cha { animation:none; } }
 
-  .note { margin-top:16px; font-size:12.5px; line-height:1.55; color:var(--ink-soft); background:var(--warn-wash); border:1px solid color-mix(in srgb, var(--warn) 30%, var(--line)); border-left:3px solid var(--warn); border-radius:10px; padding:11px 14px; }
-  .note.plain { background:var(--surface-2); border-color:var(--line); border-left-color:var(--line-2); color:var(--ink-mute); }
-  footer { margin-top:34px; color:var(--ink-mute); font-size:12px; line-height:1.7; }
-  footer b { color:var(--ink-soft); } footer code { font:11.5px var(--mono); background:var(--surface-2); border:1px solid var(--line); padding:1px 5px; border-radius:5px; }
+  /* ---- responsive: rail becomes a bottom sheet ---- */
+  .only-mobile { display:none; }
+  @media (max-width:979px) {
+    .cockpit { grid-template-columns:1fr; gap:0; }
+    .only-mobile { display:inline-flex; }
+    .rail { position:fixed; left:0; right:0; bottom:0; z-index:60; max-height:80vh; overflow-y:auto;
+      background:var(--ground); border-top:1px solid var(--line); border-radius:20px 20px 0 0;
+      box-shadow:0 -14px 46px -22px rgba(0,0,0,.5); padding:10px 16px 26px;
+      transform:translateY(101%); transition:transform .28s cubic-bezier(.2,.7,.2,1); }
+    .rail.open { transform:translateY(0); }
+    .rail::before { content:""; display:block; width:38px; height:4px; border-radius:99px; background:var(--line-2); margin:2px auto 10px; }
+    .rail .hist-time { display:block; }
+  }
+  @media (min-width:980px) {
+    .rail { position:sticky; top:74px; }
+  }
+  @media (max-width:620px) {
+    .brand-title { display:none; }
+    .topbar-inner { gap:8px; padding:10px 16px; }
+    .container { padding:18px 16px 90px; }
+    .tabs { display:flex; width:100%; }
+    .tab { flex:1; text-align:center; padding:9px 6px; }
+    .chip { max-width:120px; }
+    .panel .body { padding:6px 18px 20px; }
+    .panel > .head { padding:18px 18px 14px; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1>Master Account Funding &amp; Transfers</h1>
-      <p class="sub">Enter account IDs and amounts, click Send. Requests are signed and sent by your local helper — you see the live response below each action.</p>
-    </div>
-    <div style="display:flex;align-items:center;flex:none">
-      <span class="env" id="envBadge"><b></b>UAT</span>
-      <button class="theme-toggle" id="soundBtn" type="button" title="Toggle cha-ching sound">🔊</button>
-      <button class="theme-toggle" id="themeBtn" type="button">Theme</button>
+  <!-- ============ STICKY TOP BAR ============ -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="brand"><span class="brand-mark">◆</span><span class="brand-title">Master Funding</span></span>
+      <span class="spacer"></span>
+      <div class="topbar-controls">
+        <select id="env" class="env-select" title="Environment">
+          <option value="uat">UAT</option>
+          <option value="prod">PROD</option>
+        </select>
+        <button class="chip" id="statusChip" type="button" title="Open settings"><span class="cdot"></span><span class="ctext">connecting…</span></button>
+        <button class="iconbtn only-mobile" id="railToggle" type="button" title="Recent &amp; saved">☰</button>
+        <button class="iconbtn" id="settingsBtn" type="button" title="Settings">⚙</button>
+        <button class="iconbtn" id="soundBtn" type="button" title="Toggle cha-ching sound">🔊</button>
+        <button class="iconbtn" id="themeBtn" type="button" title="Toggle light / dark">◐</button>
+      </div>
     </div>
   </header>
 
-  <!-- connection banner -->
-  <div class="conn" id="conn">
-    <span class="dot bad" id="connDot"></span>
-    <span id="connText">Connecting to local helper…</span>
+  <div class="container">
+    <!-- production warning -->
+    <div class="prodbar" id="prodbar">⚠ Production is selected — actions move REAL funds. Double-check every account ID and amount.</div>
+
+    <div class="cockpit">
+      <!-- ============ MAIN: tabs + active form ============ -->
+      <main class="main">
+        <div class="tabs" role="tablist">
+          <button class="tab" type="button" data-tab="s1" role="tab">Fund &amp; Split</button>
+          <button class="tab" type="button" data-tab="s2" role="tab">Deposit</button>
+          <button class="tab" type="button" data-tab="s3" role="tab">Transfer</button>
+        </div>
+
+        <!-- Fund & split -->
+        <section class="pane panel split" data-pane="s1">
+          <div class="head"><div><h2>Fund master &amp; split evenly</h2>
+            <p class="desc">Deposits the full amount into the master, then transfers it out in equal shares — deposit + one transfer per sub-account.</p></div></div>
+          <div class="body">
+            <div class="grid">
+              <div class="field"><label>Master deposit wallet address</label><input id="s1_wallet" placeholder="master wallet address" spellcheck="false"></div>
+              <div class="field"><label>Chain</label><input id="s1_chain" value="bsc" spellcheck="false"></div>
+              <div class="field"><label>Total amount to deposit <span class="hint">— smallest units</span></label><input id="s1_amount" class="num" inputmode="numeric" placeholder="1000000000"></div>
+              <div class="field"><label>Settle wait <span class="hint">— seconds before transfers</span></label><input id="s1_wait" class="num" inputmode="numeric" value="8"></div>
+              <div class="field wide"><label>Sub-account IDs <span class="hint">— comma, space or newline separated</span></label><textarea id="s1_subs" placeholder="100112, 100113, 100114"></textarea></div>
+            </div>
+            <div class="warnline" id="s1_warn"></div>
+            <div class="breakdown" id="s1_breakdown" hidden>
+              <div class="cap">Each sub-account receives:</div>
+              <div class="chips" id="s1_chips"></div>
+              <div class="totals" id="s1_totals"></div>
+            </div>
+            <div class="actions"><button class="btn primary" id="s1_send" type="button">Fund &amp; split</button></div>
+            <div class="result" id="s1_result"></div>
+            <div class="note">The deposit must be credited before transfers run — the helper waits the settle time, then sends each transfer. If one fails with insufficient balance, wait and re-run just that sub-account in the Transfer tab.</div>
+          </div>
+        </section>
+
+        <!-- Deposit -->
+        <section class="pane panel" data-pane="s2">
+          <div class="head"><div><h2>Deposit to master account</h2><p class="desc">A single deposit into the master via the deposit webhook.</p></div></div>
+          <div class="body">
+            <div class="grid">
+              <div class="field"><label>Master deposit wallet address</label><input id="s2_wallet" placeholder="master wallet address" spellcheck="false"></div>
+              <div class="field"><label>Chain</label><input id="s2_chain" value="bsc" spellcheck="false"></div>
+              <div class="field wide"><label>Amount <span class="hint">— smallest units</span></label><input id="s2_amount" class="num" inputmode="numeric" placeholder="1000000000"></div>
+            </div>
+            <div class="warnline" id="s2_warn"></div>
+            <div class="actions"><button class="btn primary" id="s2_send" type="button">Send deposit</button></div>
+            <div class="result" id="s2_result"></div>
+          </div>
+        </section>
+
+        <!-- Transfer -->
+        <section class="pane panel" data-pane="s3">
+          <div class="head"><div><h2>Transfer master → sub-account</h2><p class="desc">A single signed transfer from the master to one sub-account.</p></div></div>
+          <div class="body">
+            <div class="grid">
+              <div class="field"><label>To sub-account ID</label><input id="s3_sub" class="num" inputmode="numeric" placeholder="100112"></div>
+              <div class="field"><label>Amount <span class="hint">— smallest units</span></label><input id="s3_amount" class="num" inputmode="numeric" placeholder="100000000"></div>
+            </div>
+            <div class="warnline" id="s3_warn"></div>
+            <div class="actions"><button class="btn primary" id="s3_send" type="button">Send transfer</button></div>
+            <div class="result" id="s3_result"></div>
+          </div>
+        </section>
+
+        <footer>
+          <b>If a transfer is rejected as an invalid signature:</b> the signed path must match what the service sees. The helper signs the full path including <code>/options-exchange-ums</code>. If your proxy strips that prefix before the service, change the <b>Service path prefix</b> in Settings and try again.
+        </footer>
+      </main>
+
+      <!-- ============ CONTEXT RAIL ============ -->
+      <aside class="rail" id="rail">
+        <div class="rail-inner">
+          <div class="rail-empty" id="railEmpty">Recent operations and saved master keys will show up here after your first send.</div>
+
+          <section class="panel rail-card" id="historyPanel" hidden>
+            <div class="rail-head"><span class="rail-title">Recent</span><button class="btn icon" id="hist_clear" type="button" title="Clear all">Clear</button></div>
+            <div class="body"><div class="history" id="historyList"></div></div>
+          </section>
+
+          <section class="panel rail-card" id="mastersPanel" hidden>
+            <div class="rail-head"><span class="rail-title">Saved masters</span><button class="btn icon" id="masters_clear" type="button" title="Clear all">Clear</button></div>
+            <div class="body"><div class="history" id="mastersList"></div></div>
+          </section>
+        </div>
+      </aside>
+    </div>
   </div>
 
-  <!-- production warning -->
-  <div class="prodbar" id="prodbar">⚠ Production is selected — actions move REAL funds. Double-check every account ID and amount.</div>
-
-  <!-- ============ SETTINGS ============ -->
-  <details class="panel settings" id="settingsPanel" open>
-    <summary>
-      <svg class="chev" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4 2l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Settings <span style="font-weight:400;color:var(--ink-mute);font-size:12.5px">— fill once, used by every section</span>
-    </summary>
-    <div class="body">
+  <!-- ============ SETTINGS DRAWER ============ -->
+  <div class="scrim" id="scrim"></div>
+  <aside class="drawer" id="settingsDrawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>Settings</h2>
+      <button class="iconbtn" id="settingsClose" type="button" title="Close">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="conn" id="conn"><span class="dot bad"></span><span>Connecting to local helper…</span></div>
       <div class="grid">
-        <div class="field"><label>Environment</label><select id="env"><option value="uat">UAT — test funds</option><option value="prod">Production — REAL funds</option></select></div>
         <div class="field"><label>Service path prefix</label><input id="pathPrefix" value="/options-exchange-ums" spellcheck="false"></div>
-        <div class="field"><label>Master account ID <span class="hint">— for transfers</span></label><input id="masterAcct" class="num" inputmode="numeric" placeholder="100111" spellcheck="false"></div>
         <div class="field"><label>Asset</label><input id="asset" value="usdt" spellcheck="false"></div>
+        <div class="field"><label>Master account ID <span class="hint">— for transfers</span></label><input id="masterAcct" class="num" inputmode="numeric" placeholder="100111" spellcheck="false"></div>
+        <div class="field"><label>Deposit webhook token</label><input id="webhookToken" value="token" spellcheck="false"></div>
         <div class="field wide"><label>Master private key <span class="hint">— hex, base64 or PEM; signs transfers</span></label><input id="privKey" type="password" placeholder="paste master private key" spellcheck="false" autocomplete="off"></div>
         <div class="field wide"><label>Master public key <span class="hint">— hex; checked against your private key</span></label><input id="pubKey" placeholder="paste master public key" spellcheck="false" autocomplete="off"></div>
-        <div class="field wide"><label>Deposit webhook token <span class="hint">— X-Webhook-Token</span></label><input id="webhookToken" value="token" spellcheck="false"></div>
       </div>
-      <div class="note plain" style="margin-top:16px">These values are remembered on this computer so you only enter them once. The private key is sent only to your own local helper (on this machine) to sign transfers — never anywhere else. Asset, chain and webhook token are pre-filled with the usual UAT values; change them only if needed.</div>
+      <div class="note plain">These values are remembered on this computer so you only enter them once. The private key is sent only to your own helper to sign transfers — never anywhere else. Asset, chain and webhook token are pre-filled with the usual values; change them only if needed.</div>
     </div>
-  </details>
-
-  <!-- ============ RECENT OPERATIONS ============ -->
-  <section class="panel" id="historyPanel" hidden>
-    <div class="head between">
-      <div style="display:flex;align-items:baseline;gap:10px">
-        <span class="step">RECENT</span>
-        <div><h2>Recent operations</h2><p class="desc">Click Use to refill the form with a past operation.</p></div>
-      </div>
-      <button class="btn mini" id="hist_clear" type="button">Clear all</button>
-    </div>
-    <div class="body"><div class="history" id="historyList"></div></div>
-  </section>
-
-  <!-- ============ SECTION 1: FUND + SPLIT ============ -->
-  <section class="panel split">
-    <div class="head">
-      <span class="step">SECTION 1</span>
-      <div><h2>Fund master &amp; split evenly to sub-accounts</h2>
-        <p class="desc">Deposits the full amount into the master, then transfers it out in equal shares — deposit + one transfer per sub-account.</p></div>
-    </div>
-    <div class="body">
-      <div class="grid">
-        <div class="field"><label>Master deposit wallet address</label><input id="s1_wallet" placeholder="master wallet address" spellcheck="false"></div>
-        <div class="field"><label>Chain</label><input id="s1_chain" value="bsc" spellcheck="false"></div>
-        <div class="field"><label>Total amount to deposit <span class="hint">— smallest units</span></label><input id="s1_amount" class="num" inputmode="numeric" placeholder="1000000000"></div>
-        <div class="field"><label>Settle wait <span class="hint">— seconds before transfers</span></label><input id="s1_wait" class="num" inputmode="numeric" value="8"></div>
-        <div class="field wide"><label>Sub-account IDs <span class="hint">— comma, space or newline separated</span></label><textarea id="s1_subs" placeholder="100112, 100113, 100114"></textarea></div>
-      </div>
-      <div class="warnline" id="s1_warn"></div>
-      <div class="breakdown" id="s1_breakdown" hidden>
-        <div class="cap">Each sub-account receives:</div>
-        <div class="chips" id="s1_chips"></div>
-        <div class="totals" id="s1_totals"></div>
-      </div>
-      <div class="actions">
-        <button class="btn primary" id="s1_send" type="button">Fund &amp; split</button>
-      </div>
-      <div class="result" id="s1_result"></div>
-      <div class="note">The deposit must be credited before transfers run — the helper waits the settle time, then sends each transfer. If one fails with insufficient balance, wait and re-run just that sub-account in Section 3.</div>
-    </div>
-  </section>
-
-  <!-- ============ SECTION 2: DEPOSIT ============ -->
-  <section class="panel">
-    <div class="head">
-      <span class="step">SECTION 2</span>
-      <div><h2>Deposit to master account</h2><p class="desc">A single deposit into the master via the deposit webhook.</p></div>
-    </div>
-    <div class="body">
-      <div class="grid">
-        <div class="field"><label>Master deposit wallet address</label><input id="s2_wallet" placeholder="master wallet address" spellcheck="false"></div>
-        <div class="field"><label>Chain</label><input id="s2_chain" value="bsc" spellcheck="false"></div>
-        <div class="field wide"><label>Amount <span class="hint">— smallest units</span></label><input id="s2_amount" class="num" inputmode="numeric" placeholder="1000000000"></div>
-      </div>
-      <div class="warnline" id="s2_warn"></div>
-      <div class="actions"><button class="btn primary" id="s2_send" type="button">Send deposit</button></div>
-      <div class="result" id="s2_result"></div>
-    </div>
-  </section>
-
-  <!-- ============ SECTION 3: TRANSFER ============ -->
-  <section class="panel">
-    <div class="head">
-      <span class="step">SECTION 3</span>
-      <div><h2>Transfer master → sub-account</h2><p class="desc">A single signed transfer from the master to one sub-account.</p></div>
-    </div>
-    <div class="body">
-      <div class="grid">
-        <div class="field"><label>To sub-account ID</label><input id="s3_sub" class="num" inputmode="numeric" placeholder="100112"></div>
-        <div class="field"><label>Amount <span class="hint">— smallest units</span></label><input id="s3_amount" class="num" inputmode="numeric" placeholder="100000000"></div>
-      </div>
-      <div class="warnline" id="s3_warn"></div>
-      <div class="actions"><button class="btn primary" id="s3_send" type="button">Send transfer</button></div>
-      <div class="result" id="s3_result"></div>
-    </div>
-  </section>
-
-  <!-- ============ SAVED MASTER ACCOUNTS ============ -->
-  <section class="panel" id="mastersPanel" hidden>
-    <div class="head between">
-      <div style="display:flex;align-items:baseline;gap:10px">
-        <span class="step">MASTERS</span>
-        <div><h2>Saved master accounts</h2><p class="desc">The last 10 key sets used on this browser. Click Use to fill the private key, public key, account ID and wallet.</p></div>
-      </div>
-      <button class="btn mini" id="masters_clear" type="button">Clear all</button>
-    </div>
-    <div class="body"><div class="history" id="mastersList"></div></div>
-  </section>
-
-  <footer>
-    <b>If a transfer is rejected as an invalid signature:</b> the signed path must match what the service sees. The helper signs the full path including <code>/options-exchange-ums</code>. If your proxy strips that prefix before the service, remove it from <b>Service path prefix</b> in Settings and try again.
-  </footer>
-</div>
+  </aside>
 
 <script>
 (function () {
@@ -332,19 +391,48 @@
     };
   }
 
-  // reflect the chosen environment in the header badge + a warning bar
   function updateEnvUI() {
-    var prod = $("env").value === "prod";
-    var badge = $("envBadge");
-    badge.className = "env" + (prod ? " prod" : "");
-    badge.innerHTML = "<b></b>" + (prod ? "PROD" : "UAT");
-    document.body.classList.toggle("is-prod", prod);
+    document.body.classList.toggle("is-prod", $("env").value === "prod");
   }
 
-  // block-and-confirm before any PROD action (real funds)
   function confirmProd(summary) {
     if ($("env").value !== "prod") return true;
     return window.confirm("⚠ PRODUCTION — this moves REAL funds.\n\n" + summary + "\n\nAre you sure you want to proceed?");
+  }
+
+  // ---- tabs ----
+  function switchTab(tab) {
+    ["s1", "s2", "s3"].forEach(function (t) {
+      var pane = document.querySelector('[data-pane="' + t + '"]');
+      var btn = document.querySelector('.tab[data-tab="' + t + '"]');
+      var on = t === tab;
+      if (pane) pane.classList.toggle("active", on);
+      if (btn) { btn.classList.toggle("active", on); btn.setAttribute("aria-selected", on ? "true" : "false"); }
+    });
+    try { localStorage.setItem("funds.tab", tab); } catch (e) {}
+  }
+
+  // ---- overlays: settings drawer + mobile rail sheet ----
+  function lockBody(on) { document.body.classList.toggle("locked", on); }
+  function closeOverlays() {
+    $("settingsDrawer").classList.remove("open");
+    $("settingsDrawer").setAttribute("aria-hidden", "true");
+    $("rail").classList.remove("open");
+    $("scrim").classList.remove("show");
+    lockBody(false);
+  }
+  function openSettings() {
+    $("rail").classList.remove("open");
+    $("settingsDrawer").classList.add("open");
+    $("settingsDrawer").setAttribute("aria-hidden", "false");
+    $("scrim").classList.add("show");
+    lockBody(true);
+  }
+  function openRail() {
+    $("settingsDrawer").classList.remove("open");
+    $("rail").classList.add("open");
+    $("scrim").classList.add("show");
+    lockBody(true);
   }
 
   // remember every field on this computer so nothing has to be re-typed
@@ -366,12 +454,9 @@
       .then(function (r) { return r.json(); });
   }
 
-  // render one result row into a container
+  // ---- result rows ----
   function statusClass(o) { return o && o.ok ? "ok" : "err"; }
-  function statusText(o) {
-    if (o && typeof o.status === "number") return "HTTP " + o.status;
-    return "ERROR";
-  }
+  function statusText(o) { return (o && typeof o.status === "number") ? "HTTP " + o.status : "ERROR"; }
   function bodyText(o) {
     if (o && o.error && typeof o.status !== "number") return o.error;
     var b = o ? o.body : o;
@@ -418,7 +503,7 @@
     if (!soundOn || !audioCtx) return;
     try {
       var now = audioCtx.currentTime;
-      [[988, 0], [1319, 0.09]].forEach(function (p) {   // two-note register "ching" (B5 → E6)
+      [[988, 0], [1319, 0.09]].forEach(function (p) {
         var o = audioCtx.createOscillator(), g = audioCtx.createGain();
         o.type = "triangle"; o.frequency.value = p[0];
         var t = now + p[1];
@@ -431,7 +516,6 @@
     } catch (e) {}
   }
   function haptic() {
-    // Web Vibration API — supported on Android; iOS Safari ignores it (no-op).
     try { if (navigator.vibrate) navigator.vibrate([12, 40, 18]); } catch (e) {}
   }
   function chaChing(rowEl) {
@@ -444,7 +528,7 @@
     var x = rect.right - 46, y = rect.top + rect.height / 2;
     for (var i = 0; i < 3; i++) {
       var el = document.createElement("span");
-      el.className = "coin-pop"; // golden coin is drawn in CSS
+      el.className = "coin-pop";
       el.style.left = x + "px"; el.style.top = y + "px";
       el.style.setProperty("--dx", ((i - 1) * 16) + "px");
       el.style.animationDelay = (i * 80) + "ms";
@@ -454,18 +538,27 @@
     }
   }
 
-  // ---- connection banner ----
+  // ---- connection status: detailed banner (drawer) + compact chip (top bar) ----
   var serverOk = false, currentDerivedPub = "";
   function pill(ok, textOk, textBad) {
     var p = document.createElement("span"); p.className = "pill " + (ok ? "good" : "bad"); p.textContent = ok ? textOk : textBad; return p;
   }
   function span(cls, text) { var s = document.createElement("span"); if (cls) s.className = cls; if (text != null) s.textContent = text; return s; }
-
+  function updateChip(kind, text) {
+    var c = $("statusChip"); if (!c) return;
+    c.className = "chip chip-" + kind;
+    c.innerHTML = "";
+    var d = document.createElement("span"); d.className = "cdot";
+    var t = document.createElement("span"); t.className = "ctext"; t.textContent = text;
+    c.appendChild(d); c.appendChild(t);
+  }
   function renderBanner(info) {
     var conn = $("conn"); conn.innerHTML = "";
+    var acct = $("masterAcct").value.trim();
     if (!serverOk) {
       conn.appendChild(span("dot bad"));
       conn.appendChild(span(null, "Local helper not running — start it, then reload this page."));
+      updateChip("bad", "helper offline");
       return;
     }
     var keyOk = info && info.derived && !info.error;
@@ -475,18 +568,21 @@
     conn.appendChild((function () { var l = span(null, "Local helper connected"); l.style.fontWeight = "600"; return l; })());
     if (!info || !info.privEntered) {
       conn.appendChild(pill(false, "", "paste master private key →"));
+      updateChip("warn", "add key");
     } else if (!keyOk) {
       conn.appendChild(pill(false, "", "key not valid"));
       if (info.error) { var e = span(null, info.error); e.style.color = "var(--danger)"; e.style.fontSize = "12px"; conn.appendChild(e); }
+      updateChip("bad", "key invalid");
     } else {
       conn.appendChild(pill(true, "signing key valid ✓", ""));
       if (hasEntered) conn.appendChild(pill(matches, "matches public key ✓", "≠ entered public key!"));
       conn.appendChild(span("sep"));
       conn.appendChild(span("k", "pubkey"));
       conn.appendChild(span("v", info.derived));
+      if (hasEntered && !matches) updateChip("bad", "key ≠ pubkey");
+      else updateChip("ok", (acct ? "acct " + acct + " · " : "") + "key ✓");
     }
   }
-
   function refreshBanner() {
     var priv = $("privKey").value.trim(), entered = $("pubKey").value.trim().replace(/^0x/i, "").toLowerCase();
     if (!priv) { renderBanner({ privEntered: false }); return; }
@@ -497,7 +593,6 @@
       })
       .catch(function () { renderBanner({ privEntered: true, error: "could not reach helper" }); });
   }
-
   function checkServer() {
     return fetch("/api/info").then(function (r) { return r.json(); })
       .then(function () { serverOk = true; }).catch(function () { serverOk = false; })
@@ -517,7 +612,7 @@
       var parts = splitEven(amount, subs.length); chips.innerHTML = "";
       var uneven = parts.some(function (p){ return p !== parts[0]; });
       subs.forEach(function (id, i) {
-        var el = document.createElement("span"); el.className = "chip";
+        var el = document.createElement("span"); el.className = "chip-amt";
         el.innerHTML = '<span class="id">' + id + '</span><span class="amt">' + groupDigits(parts[i].toString()) + '</span>';
         chips.appendChild(el);
       });
@@ -525,6 +620,11 @@
       totals.innerHTML = '<b>' + subs.length + '</b> transfers · total out <b>' + groupDigits(sum.toString()) + '</b> ' + (uneven ? '· remainder distributed (±1 unit)' : '· split evenly');
       bd.hidden = false;
     } else bd.hidden = true;
+  }
+
+  // ---- rail empty state ----
+  function updateRailEmpty() {
+    $("railEmpty").hidden = !($("historyPanel").hidden && $("mastersPanel").hidden);
   }
 
   // ---- recent operations (stored locally; NEVER includes the private key) ----
@@ -536,7 +636,7 @@
   function addHistory(type, fields) {
     var list = loadHistory();
     var sig = sigOf(type, fields);
-    list = list.filter(function (e) { return sigOf(e.type, e.fields) !== sig; }); // dedupe: bump to top
+    list = list.filter(function (e) { return sigOf(e.type, e.fields) !== sig; });
     list.unshift({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), ts: Date.now(), type: type, fields: fields });
     if (list.length > HCAP) list = list.slice(0, HCAP);
     saveHistory(list); renderHistory();
@@ -551,20 +651,20 @@
   }
   function histSummary(e) {
     var f = e.fields, asset = f.asset || "";
-    if (e.type === "s1") { var n = parseIds(f.subs).length; return "Fund + split · " + groupDigits(f.amount) + " " + asset + " → " + n + " sub" + (n === 1 ? "" : "s"); }
+    if (e.type === "s1") { var n = parseIds(f.subs).length; return "Fund+split · " + groupDigits(f.amount) + " " + asset + " → " + n + " sub" + (n === 1 ? "" : "s"); }
     if (e.type === "s2") return "Deposit · " + groupDigits(f.amount) + " " + asset;
     if (e.type === "s3") return "Transfer · " + groupDigits(f.amount) + " " + asset + " → sub " + f.sub;
     return "";
   }
   function renderHistory() {
     var list = loadHistory(), panel = $("historyPanel"), wrap = $("historyList");
-    if (!list.length) { panel.hidden = true; return; }
+    if (!list.length) { panel.hidden = true; updateRailEmpty(); return; }
     panel.hidden = false; wrap.innerHTML = "";
     list.forEach(function (e) {
       var prod = e.fields.env === "prod";
       var row = document.createElement("div"); row.className = "hist-row";
       var t = document.createElement("span"); t.className = "hist-type" + (prod ? " prod" : "");
-      t.textContent = (prod ? "PROD " : "") + (TYPE_LABEL[e.type] || e.type); row.appendChild(t);
+      t.textContent = (prod ? "P·" : "") + (TYPE_LABEL[e.type] || e.type); row.appendChild(t);
       var sum = document.createElement("span"); sum.className = "hist-sum"; sum.textContent = histSummary(e); row.appendChild(sum);
       var tm = document.createElement("span"); tm.className = "hist-time"; tm.textContent = timeAgo(e.ts); row.appendChild(tm);
       var acts = document.createElement("span"); acts.className = "hist-actions";
@@ -574,17 +674,19 @@
       del.addEventListener("click", function () { deleteHistory(e.id); }); acts.appendChild(del);
       row.appendChild(acts); wrap.appendChild(row);
     });
+    updateRailEmpty();
   }
   function setVal(id, v) { if (v != null) $(id).value = v; }
   function useEntry(e) {
-    var f = e.fields, target;
+    var f = e.fields;
     if (f.env) { $("env").value = f.env; updateEnvUI(); }
     setVal("asset", f.asset);
-    if (e.type === "s1") { setVal("s1_wallet", f.wallet); setVal("s1_chain", f.chain); setVal("s1_amount", f.amount); setVal("s1_wait", f.wait); setVal("s1_subs", f.subs); renderSplit(); target = "s1_send"; }
-    else if (e.type === "s2") { setVal("s2_wallet", f.wallet); setVal("s2_chain", f.chain); setVal("s2_amount", f.amount); target = "s2_send"; }
-    else if (e.type === "s3") { setVal("s3_sub", f.sub); setVal("s3_amount", f.amount); target = "s3_send"; }
+    if (e.type === "s1") { setVal("s1_wallet", f.wallet); setVal("s1_chain", f.chain); setVal("s1_amount", f.amount); setVal("s1_wait", f.wait); setVal("s1_subs", f.subs); renderSplit(); }
+    else if (e.type === "s2") { setVal("s2_wallet", f.wallet); setVal("s2_chain", f.chain); setVal("s2_amount", f.amount); }
+    else if (e.type === "s3") { setVal("s3_sub", f.sub); setVal("s3_amount", f.amount); }
     saveAll();
-    var el = $(target); if (el && el.closest(".panel")) el.closest(".panel").scrollIntoView({ behavior: "smooth", block: "center" });
+    switchTab(e.type);
+    closeOverlays();
   }
 
   // ---- saved master accounts (LRU, max 10; local to this browser) ----
@@ -592,10 +694,9 @@
   function loadMasters() { try { return JSON.parse(localStorage.getItem(MKEY) || "[]"); } catch (e) { return []; } }
   function saveMasters(list) { try { localStorage.setItem(MKEY, JSON.stringify(list)); } catch (e) {} }
   function shortHex(s, n) { s = String(s || ""); return s.length > n + 1 ? s.slice(0, n) + "…" : s; }
-  // record/refresh the master identity that was just used (keyed by private key)
   function rememberMaster(walletAddress) {
     var s = settings();
-    if (!s.privateKey) return; // deposits have no key — nothing to remember
+    if (!s.privateKey) return;
     var list = loadMasters();
     var idx = -1;
     for (var i = 0; i < list.length; i++) if (list[i].privateKey === s.privateKey) { idx = i; break; }
@@ -616,18 +717,16 @@
   function deleteMaster(id) { saveMasters(loadMasters().filter(function (e) { return e.id !== id; })); renderMasters(); }
   function renderMasters() {
     var list = loadMasters(), panel = $("mastersPanel"), wrap = $("mastersList");
-    if (!list.length) { panel.hidden = true; return; }
+    if (!list.length) { panel.hidden = true; updateRailEmpty(); return; }
     panel.hidden = false; wrap.innerHTML = "";
     list.forEach(function (e) {
       var row = document.createElement("div"); row.className = "hist-row";
       var badge = document.createElement("span"); badge.className = "hist-type";
-      badge.textContent = e.accountId ? "acct " + e.accountId : "master"; row.appendChild(badge);
+      badge.textContent = e.accountId ? e.accountId : "master"; row.appendChild(badge);
       var sum = document.createElement("span"); sum.className = "hist-sum";
-      sum.textContent = "pub " + (e.publicKey ? shortHex(e.publicKey, 12) : "—")
-        + (e.walletAddress ? "  ·  wallet " + shortHex(e.walletAddress, 14) : "")
-        + "  ·  🔒 key saved";
+      sum.textContent = "🔒 " + (e.publicKey ? shortHex(e.publicKey, 10) : "key")
+        + (e.walletAddress ? " · " + shortHex(e.walletAddress, 12) : "");
       row.appendChild(sum);
-      var tm = document.createElement("span"); tm.className = "hist-time"; tm.textContent = timeAgo(e.ts); row.appendChild(tm);
       var acts = document.createElement("span"); acts.className = "hist-actions";
       var use = document.createElement("button"); use.className = "btn mini"; use.type = "button"; use.textContent = "Use";
       use.addEventListener("click", function () { useMaster(e); }); acts.appendChild(use);
@@ -635,6 +734,7 @@
       del.addEventListener("click", function () { deleteMaster(e.id); }); acts.appendChild(del);
       row.appendChild(acts); wrap.appendChild(row);
     });
+    updateRailEmpty();
   }
   function useMaster(e) {
     setVal("privKey", e.privateKey);
@@ -644,8 +744,7 @@
     setVal("s2_wallet", e.walletAddress);
     saveAll();
     refreshBanner();
-    $("settingsPanel").open = true;
-    $("settingsPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    closeOverlays();
   }
 
   // ---- Section 1: fund + split ----
@@ -657,9 +756,9 @@
     if (!wallet) { $("s1_warn").textContent = "Enter the master wallet address."; return; }
     if (!amount || !digitsOnly(amount)) { $("s1_warn").textContent = "Enter a valid total amount."; return; }
     if (!subs.length || subs.some(function (x){ return !digitsOnly(x); })) { $("s1_warn").textContent = "Enter valid numeric sub-account IDs."; return; }
-    if (!s.masterAccountId) { $("s1_warn").textContent = "Set the Master account ID in Settings."; return; }
-    if (!s.privateKey) { $("s1_warn").textContent = "Paste the master private key in Settings."; return; }
-    if (!s.token) { $("s1_warn").textContent = "Set the deposit webhook token in Settings."; return; }
+    if (!s.masterAccountId) { $("s1_warn").textContent = "Set the Master account ID in Settings."; openSettings(); return; }
+    if (!s.privateKey) { $("s1_warn").textContent = "Paste the master private key in Settings."; openSettings(); return; }
+    if (!s.token) { $("s1_warn").textContent = "Set the deposit webhook token in Settings."; openSettings(); return; }
     $("s1_warn").textContent = "";
     if (!confirmProd("Deposit " + groupDigits(amount) + " " + s.asset + " to the master, then split to " + subs.length + " sub-account(s).")) return;
     addHistory("s1", { env: s.env, asset: s.asset, wallet: wallet, chain: chain, amount: amount, wait: String(wait), subs: $("s1_subs").value.trim() });
@@ -667,7 +766,7 @@
     var parts = splitEven(amount, subs.length);
     var res = $("s1_result"); res.className = "result show"; res.innerHTML = "";
     var btn = $("s1_send"); busy(btn, true, "Working…");
-    ensureAudio(); // unlock audio within this click gesture so per-transfer sounds play
+    ensureAudio();
 
     var dep = pendingRow("Deposit → master (" + groupDigits(amount) + " " + s.asset + ")");
     res.appendChild(dep.row);
@@ -676,7 +775,6 @@
       .then(function (o) {
         dep.replace(o);
         if (!o || !o.ok) throw new Error("deposit-failed");
-        // countdown then transfers
         var waited = 0;
         var wrow = pendingRow("Waiting " + wait + "s for deposit to settle…"); res.appendChild(wrow.row);
         return new Promise(function (resolve) {
@@ -689,7 +787,6 @@
         });
       })
       .then(function () {
-        // sequential transfers
         var i = 0;
         function next() {
           if (i >= subs.length) { busy(btn, false); return; }
@@ -711,7 +808,7 @@
     var wallet = $("s2_wallet").value.trim(), chain = $("s2_chain").value.trim() || "bsc", amount = $("s2_amount").value.trim();
     if (!wallet) { $("s2_warn").textContent = "Enter the master wallet address."; return; }
     if (!amount || !digitsOnly(amount)) { $("s2_warn").textContent = "Enter a valid amount."; return; }
-    if (!s.token) { $("s2_warn").textContent = "Set the deposit webhook token in Settings."; return; }
+    if (!s.token) { $("s2_warn").textContent = "Set the deposit webhook token in Settings."; openSettings(); return; }
     $("s2_warn").textContent = "";
     if (!confirmProd("Deposit " + groupDigits(amount) + " " + s.asset + " to the master account.")) return;
     addHistory("s2", { env: s.env, asset: s.asset, wallet: wallet, chain: chain, amount: amount });
@@ -730,8 +827,8 @@
     var sub = $("s3_sub").value.trim(), amount = $("s3_amount").value.trim();
     if (!sub || !digitsOnly(sub)) { $("s3_warn").textContent = "Enter a valid sub-account ID."; return; }
     if (!amount || !digitsOnly(amount)) { $("s3_warn").textContent = "Enter a valid amount."; return; }
-    if (!s.masterAccountId) { $("s3_warn").textContent = "Set the Master account ID in Settings."; return; }
-    if (!s.privateKey) { $("s3_warn").textContent = "Paste the master private key in Settings."; return; }
+    if (!s.masterAccountId) { $("s3_warn").textContent = "Set the Master account ID in Settings."; openSettings(); return; }
+    if (!s.privateKey) { $("s3_warn").textContent = "Paste the master private key in Settings."; openSettings(); return; }
     $("s3_warn").textContent = "";
     if (!confirmProd("Transfer " + groupDigits(amount) + " " + s.asset + " from master to sub-account " + sub + ".")) return;
     addHistory("s3", { env: s.env, asset: s.asset, sub: sub, amount: amount });
@@ -739,34 +836,50 @@
     var res = $("s3_result"); res.className = "result show"; res.innerHTML = "";
     var pr = pendingRow("Transfer → sub " + sub); res.appendChild(pr.row);
     var btn = $("s3_send"); busy(btn, true);
-    ensureAudio(); // unlock audio within this click gesture
+    ensureAudio();
     post("/api/transfer", { baseUrl: s.baseUrl, prefix: s.prefix, masterAccountId: s.masterAccountId, toAccountId: sub, asset: s.asset, amount: amount, privateKey: s.privateKey })
       .then(function (o) { var nr = pr.replace(o); if (o && o.ok) chaChing(nr); }).catch(function (e){ pr.replace({ error: String(e) }); })
       .finally(function () { busy(btn, false); });
   });
 
+  // ---- wiring ----
+  document.querySelectorAll(".tab").forEach(function (b) {
+    b.addEventListener("click", function () { switchTab(b.getAttribute("data-tab")); });
+  });
   ["s1_amount", "s1_subs"].forEach(function (id){ $(id).addEventListener("input", renderSplit); });
-
-  // persist all settings on change; re-validate the key when key fields change
   SAVE_IDS.forEach(function (id) { $(id).addEventListener("input", saveAll); });
-  ["privKey", "pubKey"].forEach(function (id) { $(id).addEventListener("input", refreshBanner); });
+  ["privKey", "pubKey", "masterAcct"].forEach(function (id) { $(id).addEventListener("input", refreshBanner); });
   $("env").addEventListener("change", function () { saveAll(); updateEnvUI(); });
   $("soundBtn").addEventListener("click", function () {
     soundOn = !soundOn;
     try { localStorage.setItem("funds.sound", soundOn ? "on" : "off"); } catch (e) {}
     paintSound();
-    if (soundOn) { ensureAudio(); chaChingSound(); } // preview on enable
+    if (soundOn) { ensureAudio(); chaChingSound(); }
   });
   $("hist_clear").addEventListener("click", function () { if (confirm("Clear all recent operations?")) { saveHistory([]); renderHistory(); } });
   $("masters_clear").addEventListener("click", function () { if (confirm("Remove all saved master accounts (including their stored keys) from this browser?")) { saveMasters([]); renderMasters(); } });
 
+  $("settingsBtn").addEventListener("click", openSettings);
+  $("statusChip").addEventListener("click", openSettings);
+  $("settingsClose").addEventListener("click", closeOverlays);
+  $("scrim").addEventListener("click", closeOverlays);
+  $("railToggle").addEventListener("click", function () {
+    if ($("rail").classList.contains("open")) closeOverlays(); else openRail();
+  });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closeOverlays(); });
+
+  // ---- init ----
   loadSaved();
+  var savedTab = "s1";
+  try { var tv = localStorage.getItem("funds.tab"); if (tv === "s1" || tv === "s2" || tv === "s3") savedTab = tv; } catch (e) {}
+  switchTab(savedTab);
   updateEnvUI();
   paintSound();
   renderSplit();
   renderHistory();
   renderMasters();
   checkServer();
+  if (!$("privKey").value.trim()) openSettings(); // first run: prompt for keys
 })();
 </script>
 </body>
