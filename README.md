@@ -59,6 +59,41 @@ through the proper process with a human in the loop.
 - Everything is server-to-server over HTTPS on Vercel, so keys never cross the
   network in the clear.
 
+## MCP server (Claude, UAT only)
+
+`mcp-server.mjs` exposes the funding tools over the Model Context Protocol (local
+stdio, JSON-RPC) so Claude Code / Claude Desktop can call them. It reuses
+`lib/sign.js` and has **zero dependencies**.
+
+**Production is deliberately unreachable through MCP** — the server only ever
+talks to the UAT proxy (there is no prod base URL in the file), so no model
+mistake or prompt injection can move real funds. Prod stays human-only in the web
+tool. A call that names any non-`uat` environment is refused.
+
+Tools: `get_status`, `deposit_to_master`, `transfer_to_subaccount`,
+`fund_and_split`.
+
+Config is via env vars (never through the model's context):
+
+| Env var | Purpose |
+|---------|---------|
+| `FUNDS_MASTER_KEY` | ed25519 private key (hex / base64 / PEM). Needed for transfers. |
+| `FUNDS_MASTER_ACCOUNT` | default master account id (optional) |
+| `FUNDS_MASTER_WALLET` | default master deposit wallet (optional) |
+| `FUNDS_WEBHOOK_TOKEN` | deposit webhook token (default `token`) |
+
+Register with Claude Code:
+
+```bash
+claude mcp add funds-uat \
+  -e FUNDS_MASTER_KEY=<key> \
+  -e FUNDS_MASTER_ACCOUNT=100111 \
+  -e FUNDS_MASTER_WALLET=<wallet> \
+  -- node ~/Documents/funds-tool/mcp-server.mjs
+```
+
+Then ask Claude e.g. *"fund the master with 1000000000 and split it across sub-accounts 100112, 100113, 100114 on UAT."*
+
 ## Files
 
 | File | Purpose |
@@ -66,6 +101,7 @@ through the proper process with a human in the loop.
 | `index.html` | The UI (static; talks to `/api/*`) |
 | `lib/sign.js` | Shared key parsing, ed25519 signing, forwarding, host allowlist |
 | `funds-server.mjs` | Local helper (long-running Node server) |
+| `mcp-server.mjs` | MCP server (stdio) for Claude — UAT only |
 | `start.command` | macOS double-click launcher for the local helper |
 | `api/info.js` `api/derive.js` `api/deposit.js` `api/transfer.js` | Vercel serverless functions |
 | `vercel.json` / `package.json` | Vercel + Node config |
