@@ -44,8 +44,7 @@
   .iconbtn { display:inline-flex; align-items:center; justify-content:center; min-width:34px; height:34px; padding:0 9px; border:1px solid var(--line-2); background:transparent; color:var(--ink-soft); border-radius:9px; cursor:pointer; font:13px var(--sans); transition:border-color .12s,color .12s,background .12s; }
   .iconbtn:hover { color:var(--ink); border-color:var(--ink-mute); }
   .iconbtn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  .env-select { width:auto; min-width:92px; height:34px; padding:0 30px 0 12px; border-radius:999px; font:600 11px var(--mono); text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft); }
-  body.is-prod .env-select { color:var(--danger); border-color:color-mix(in srgb,var(--danger) 45%,var(--line)); background:var(--danger-wash); }
+  .env-tag { flex:none; font:600 10.5px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--accent-ink); background:var(--accent-wash); border:1px solid var(--line-2); padding:8px 11px; border-radius:999px; }
   .chip { display:inline-flex; align-items:center; gap:7px; height:34px; max-width:230px; padding:0 12px; border:1px solid var(--line-2); background:transparent; border-radius:999px; cursor:pointer; font:600 12px var(--mono); color:var(--ink-soft); }
   .chip .cdot { width:7px; height:7px; border-radius:50%; background:var(--ink-mute); flex:none; }
   .chip .ctext { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -57,9 +56,6 @@
   .chip.chip-bad .cdot { background:var(--danger); }
 
   .container { max-width:1080px; margin:0 auto; padding:22px 22px 90px; }
-
-  .prodbar { display:none; margin-bottom:18px; align-items:center; gap:10px; padding:12px 16px; border-radius:12px; font-size:13px; font-weight:600; color:var(--danger); background:var(--danger-wash); border:1px solid color-mix(in srgb, var(--danger) 40%, var(--line)); border-left:3px solid var(--danger); }
-  body.is-prod .prodbar { display:flex; }
 
   /* ---- cockpit layout ---- */
   .cockpit { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:24px; align-items:start; }
@@ -173,7 +169,6 @@
   .hist-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:transparent; transition:border-color .12s, background .12s; }
   .hist-row:hover { border-color:var(--line-2); background:var(--surface-2); }
   .hist-type { font:600 9.5px/1 var(--mono); text-transform:uppercase; letter-spacing:.05em; padding:5px 7px; border-radius:999px; color:var(--ink-soft); background:var(--surface-2); border:1px solid var(--line-2); flex:none; }
-  .hist-type.prod { color:var(--danger); background:var(--danger-wash); border-color:color-mix(in srgb, var(--danger) 35%, var(--line)); }
   .hist-sum { font:12px var(--mono); color:var(--ink); font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .hist-time { margin-left:auto; font:11px var(--mono); color:var(--ink-mute); flex:none; }
   .rail .hist-time { display:none; }
@@ -257,10 +252,7 @@
       <span class="brand"><span class="brand-mark">◆</span><span class="brand-title">Master Funding</span></span>
       <span class="spacer"></span>
       <div class="topbar-controls">
-        <select id="env" class="env-select" title="Environment">
-          <option value="uat">UAT</option>
-          <option value="prod">PROD</option>
-        </select>
+        <span class="env-tag" title="Environment — UAT only">UAT</span>
         <button class="chip" id="statusChip" type="button" title="Open settings"><span class="cdot"></span><span class="ctext">connecting…</span></button>
         <button class="iconbtn only-mobile" id="railToggle" type="button" title="Recent &amp; saved">☰</button>
         <button class="iconbtn" id="settingsBtn" type="button" title="Settings">⚙</button>
@@ -271,9 +263,6 @@
   </header>
 
   <div class="container">
-    <!-- production warning -->
-    <div class="prodbar" id="prodbar">⚠ Production is selected — actions move REAL funds. Double-check every account ID and amount.</div>
-
     <div class="cockpit">
       <!-- ============ MAIN: tabs + active form ============ -->
       <main class="main">
@@ -396,15 +385,13 @@
     for (var i = 0; i < n; i++) out.push(base + (BigInt(i) < rem ? 1n : 0n));
     return out;
   }
-  var ENV_URLS = { uat: "https://proxy-uat.peepal.co", prod: "https://proxy-prod.options-ex.peepal.co" };
-  // fixed values — same across every operation; edit here if an environment ever differs
+  // UAT only — this tool never targets production.
+  var BASE = "https://proxy-uat.peepal.co";
   var CHAIN = "bsc", PREFIX = "/options-exchange-ums", ASSET = "usdt";
 
   function settings() {
-    var env = $("env").value;
     return {
-      env: env,
-      baseUrl: ENV_URLS[env] || ENV_URLS.uat,
+      baseUrl: BASE,
       prefix: PREFIX,
       asset: ASSET,
       masterAccountId: $("masterAcct").value.trim(),
@@ -412,15 +399,6 @@
       privateKey: $("privKey").value.trim(),
       publicKey: $("pubKey").value.trim(),
     };
-  }
-
-  function updateEnvUI() {
-    document.body.classList.toggle("is-prod", $("env").value === "prod");
-  }
-
-  function confirmProd(summary) {
-    if ($("env").value !== "prod") return true;
-    return window.confirm("⚠ PRODUCTION — this moves REAL funds.\n\n" + summary + "\n\nAre you sure you want to proceed?");
   }
 
   // ---- tabs ----
@@ -459,7 +437,7 @@
   }
 
   // remember every field on this computer so nothing has to be re-typed
-  var SAVE_IDS = ["env", "masterAcct", "masterWallet", "privKey", "pubKey",
+  var SAVE_IDS = ["masterAcct", "masterWallet", "privKey", "pubKey",
     "s1_amount", "s1_wait", "s1_subs", "s2_amount", "s3_sub", "s3_amount"];
   function loadSaved() {
     SAVE_IDS.forEach(function (id) {
@@ -694,10 +672,9 @@
     if (!list.length) { panel.hidden = true; updateRailEmpty(); return; }
     panel.hidden = false; wrap.innerHTML = "";
     list.forEach(function (e) {
-      var prod = e.fields.env === "prod";
       var row = document.createElement("div"); row.className = "hist-row";
-      var t = document.createElement("span"); t.className = "hist-type" + (prod ? " prod" : "");
-      t.textContent = (prod ? "P·" : "") + (TYPE_LABEL[e.type] || e.type); row.appendChild(t);
+      var t = document.createElement("span"); t.className = "hist-type";
+      t.textContent = TYPE_LABEL[e.type] || e.type; row.appendChild(t);
       var sum = document.createElement("span"); sum.className = "hist-sum"; sum.textContent = histSummary(e); row.appendChild(sum);
       var tm = document.createElement("span"); tm.className = "hist-time"; tm.textContent = timeAgo(e.ts); row.appendChild(tm);
       var acts = document.createElement("span"); acts.className = "hist-actions";
@@ -712,7 +689,6 @@
   function setVal(id, v) { if (v != null) $(id).value = v; }
   function useEntry(e) {
     var f = e.fields;
-    if (f.env) { $("env").value = f.env; updateEnvUI(); }
     if (e.type === "s1") { setVal("s1_amount", f.amount); setVal("s1_wait", f.wait); setVal("s1_subs", f.subs); renderSplit(); }
     else if (e.type === "s2") { setVal("s2_amount", f.amount); }
     else if (e.type === "s3") { setVal("s3_sub", f.sub); setVal("s3_amount", f.amount); }
@@ -790,8 +766,7 @@
     if (!s.masterAccountId) { $("s1_warn").textContent = "Set the Master account ID in Settings."; openSettings(); return; }
     if (!s.privateKey) { $("s1_warn").textContent = "Paste the master private key in Settings."; openSettings(); return; }
     $("s1_warn").textContent = "";
-    if (!confirmProd("Deposit " + groupDigits(amount) + " " + s.asset + " to the master, then split to " + subs.length + " sub-account(s).")) return;
-    addHistory("s1", { env: s.env, asset: s.asset, amount: amount, wait: String(wait), subs: $("s1_subs").value.trim() });
+    addHistory("s1", { asset: s.asset, amount: amount, wait: String(wait), subs: $("s1_subs").value.trim() });
     rememberMaster();
     var parts = splitEven(amount, subs.length);
     var res = $("s1_result"); res.className = "result show"; res.innerHTML = "";
@@ -856,8 +831,7 @@
     if (!wallet) { $("s2_warn").textContent = "Add the master wallet address in Settings."; openSettings(); return; }
     if (!amount || !digitsOnly(amount)) { $("s2_warn").textContent = "Enter a valid amount."; return; }
     $("s2_warn").textContent = "";
-    if (!confirmProd("Deposit " + groupDigits(amount) + " " + s.asset + " to the master account.")) return;
-    addHistory("s2", { env: s.env, asset: s.asset, amount: amount });
+    addHistory("s2", { asset: s.asset, amount: amount });
     rememberMaster();
     var res = $("s2_result"); res.className = "result show"; res.innerHTML = "";
     var pr = pendingRow("Deposit → master"); res.appendChild(pr.row);
@@ -876,8 +850,7 @@
     if (!s.masterAccountId) { $("s3_warn").textContent = "Set the Master account ID in Settings."; openSettings(); return; }
     if (!s.privateKey) { $("s3_warn").textContent = "Paste the master private key in Settings."; openSettings(); return; }
     $("s3_warn").textContent = "";
-    if (!confirmProd("Transfer " + groupDigits(amount) + " " + s.asset + " from master to sub-account " + sub + ".")) return;
-    addHistory("s3", { env: s.env, asset: s.asset, sub: sub, amount: amount });
+    addHistory("s3", { asset: s.asset, sub: sub, amount: amount });
     rememberMaster();
     var res = $("s3_result"); res.className = "result show"; res.innerHTML = "";
     var pr = pendingRow("Transfer → sub " + sub); res.appendChild(pr.row);
@@ -895,7 +868,6 @@
   ["s1_amount", "s1_subs"].forEach(function (id){ $(id).addEventListener("input", renderSplit); });
   SAVE_IDS.forEach(function (id) { $(id).addEventListener("input", saveAll); });
   ["privKey", "pubKey", "masterAcct"].forEach(function (id) { $(id).addEventListener("input", refreshBanner); });
-  $("env").addEventListener("change", function () { saveAll(); updateEnvUI(); });
   $("soundBtn").addEventListener("click", function () {
     soundOn = !soundOn;
     try { localStorage.setItem("funds.sound", soundOn ? "on" : "off"); } catch (e) {}
@@ -919,7 +891,6 @@
   var savedTab = "s1";
   try { var tv = localStorage.getItem("funds.tab"); if (tv === "s1" || tv === "s2" || tv === "s3") savedTab = tv; } catch (e) {}
   switchTab(savedTab);
-  updateEnvUI();
   paintSound();
   renderSplit();
   renderHistory();

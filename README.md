@@ -41,28 +41,21 @@ Share the resulting URL. Each colleague pastes their own master key into the too
 (Settings) — it's kept in their browser and sent only to sign requests. No key is
 stored on the server.
 
-### Environments
+### Environment
 
-Pick the target from the **Environment** dropdown in the tool:
-
-| Env | Base URL |
-|-----|----------|
-| UAT | `https://proxy-uat.peepal.co` |
-| Production | `https://proxy-prod.options-ex.peepal.co` |
-
-Selecting **Production** turns the header badge red, shows a warning bar, and asks
-for a confirmation before every action — it moves **real funds**.
+This tool is **UAT only** — it targets `https://proxy-uat.peepal.co` and has no
+production path. Production funding is intentionally not available here; do that
+through the proper process with a human in the loop.
 
 ### Security notes (read before deploying)
 
 - **The deployment is publicly reachable.** Transfers require the master private
   key, so no one can move funds without it. But anyone with the URL can trigger a
-  **deposit** (the webhook token defaults to `token`) against the selected
-  environment. Consider gating the deployment (see below) before sharing widely.
-- Forwarding is **locked to an allowlist of hosts** (`proxy-uat.peepal.co` and
-  `proxy-prod.options-ex.peepal.co` by default) so the deployment can't be abused
-  as an open proxy. Override with the `ALLOWED_HOSTS` env var (comma-separated) in
-  Vercel project settings.
+  UAT **deposit** (the webhook token defaults to `token`). It's UAT test funds, but
+  consider gating the deployment before sharing widely.
+- Forwarding is **locked to an allowlist of hosts** (`proxy-uat.peepal.co` by
+  default) so the deployment can't be abused as an open proxy. Override with the
+  `ALLOWED_HOSTS` env var in Vercel project settings.
 - Everything is server-to-server over HTTPS on Vercel, so keys never cross the
   network in the clear.
 
