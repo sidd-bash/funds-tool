@@ -456,7 +456,10 @@
 
   // ---- result rows ----
   function statusClass(o) { return o && o.ok ? "ok" : "err"; }
-  function statusText(o) { return (o && typeof o.status === "number") ? "HTTP " + o.status : "ERROR"; }
+  function statusText(o) {
+    if (o && o.blocked) return "BLOCKED";
+    return (o && typeof o.status === "number") ? "HTTP " + o.status : "ERROR";
+  }
   function bodyText(o) {
     if (o && o.error && typeof o.status !== "number") return o.error;
     var b = o ? o.body : o;
