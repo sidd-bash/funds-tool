@@ -17,7 +17,7 @@
 import { createServer } from "node:http";
 import { readFileSync, watch } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { spawn } from "node:child_process";
 import { parsePrivateKey, signCanonical, forward, readJson, randomHex } from "./lib/sign.js";
 
@@ -78,10 +78,21 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    if (req.method === "GET" && req.url === "/assets/all-done.mp3") {
-      const buf = readFileSync(join(__dir, "assets", "all-done.mp3"));
-      res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length });
-      return res.end(buf);
+    // Static sound files. basename() strips any path, so "../" can't escape assets/.
+    if (req.method === "GET" && req.url.startsWith("/assets/")) {
+      const name = basename(req.url.split("?")[0]);
+      if (!/^[A-Za-z0-9._-]+\.mp3$/.test(name)) {
+        res.writeHead(404, { "Content-Type": "text/plain" });
+        return res.end("not found");
+      }
+      try {
+        const buf = readFileSync(join(__dir, "assets", name));
+        res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length });
+        return res.end(buf);
+      } catch {
+        res.writeHead(404, { "Content-Type": "text/plain" });
+        return res.end("not found");
+      }
     }
 
     if (req.method === "GET" && req.url === "/api/info") {
