@@ -78,6 +78,12 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === "GET" && req.url === "/assets/all-done.mp3") {
+      const buf = readFileSync(join(__dir, "assets", "all-done.mp3"));
+      res.writeHead(200, { "Content-Type": "audio/mpeg", "Content-Length": buf.length });
+      return res.end(buf);
+    }
+
     if (req.method === "GET" && req.url === "/api/info") {
       return sendJson(res, 200, { ok: true });
     }

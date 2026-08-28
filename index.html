@@ -521,6 +521,115 @@
   function haptic() {
     try { if (navigator.vibrate) navigator.vibrate([12, 40, 18]); } catch (e) {}
   }
+
+  // ---- all-done fanfare: one clip once every transfer in a split has landed ----
+  var doneAudio = null;
+  function allDoneSound() {
+    if (!soundOn) return;
+    try {
+      if (!doneAudio) { doneAudio = new Audio("assets/all-done.mp3"); doneAudio.preload = "auto"; }
+      doneAudio.pause();
+      doneAudio.currentTime = 0;
+      var p = doneAudio.play();
+      if (p && p.catch) p.catch(function () {}); // autoplay blocked — nothing to do
+    } catch (e) {}
+  }
+
+  // ---- speak the transferred total in Hindi, then hand off to the fanfare ----
+  // Amounts are arbitrary-precision digit strings (splitEven works in BigInt), and
+  // speech engines get unreliable past ~9 digits — some read them out digit by
+  // digit. So spell the number into words ourselves and hand over a fixed string.
+  //
+  // The words are romanised rather than Devanagari because the only male voice
+  // available is Rishi (en_IN) — an Indian-English voice, which would garble
+  // Devanagari. Spellings are tuned for English orthography ("doh", not "do",
+  // which an English voice reads as "doo"). Adjust freely if a word sounds off.
+
+  // Hindi has a distinct word for every number below 100 — they don't compose from
+  // tens + ones the way English does — so this has to be a full table, not a rule.
+  var HI_ONES = [
+    "shoonya", "ek", "doh", "teen", "chaar", "paanch", "chhah", "saat", "aath", "nau",
+    "das", "gyarah", "baarah", "terah", "chaudah", "pandrah", "solah", "satrah", "atharah", "unnees",
+    "bees", "ikkees", "baayees", "teyees", "chaubees", "pachchees", "chhabbees", "sattaayees", "atthaayees", "unattees",
+    "tees", "ikattees", "battees", "taintees", "chauntees", "paintees", "chhattees", "saintees", "adtees", "untaalees",
+    "chaalees", "iktaalees", "bayaalees", "taintaalees", "chavaalees", "paintaalees", "chhiyaalees", "saintaalees", "adtaalees", "unchaas",
+    "pachaas", "ikyaavan", "baavan", "tirpan", "chauvan", "pachpan", "chhappan", "sattaavan", "atthaavan", "unsath",
+    "saath", "iksath", "baasath", "tirsath", "chaunsath", "painsath", "chhiyaasath", "sadsath", "adsath", "unhattar",
+    "sattar", "ikhattar", "bahattar", "tihattar", "chauhattar", "pachhattar", "chhihattar", "sathattar", "athhattar", "unyaasi",
+    "assi", "ikyaasi", "bayaasi", "tiraasi", "chauraasi", "pachaasi", "chhiyaasi", "sattaasi", "atthaasi", "navaasi",
+    "nabbe", "ikyaanve", "baanve", "tiraanve", "chauraanve", "panchaanve", "chhiyaanve", "sattaanve", "atthaanve", "ninyaanve"
+  ];
+  // Indian system: after the last three digits, groups are two digits wide.
+  // "lakh" and "crore" are standard Indian English, so Rishi says them natively.
+  var HI_SCALES = ["", "hazaar", "lakh", "crore", "arab", "kharab", "neel", "padma", "shankh"];
+
+  function numberToWordsHi(digits) {
+    var d = String(digits).replace(/[^0-9]/g, "").replace(/^0+/, "");
+    if (!d) return HI_ONES[0];
+    var groups = [d.slice(-3)], rest = d.slice(0, -3);
+    while (rest) { groups.push(rest.slice(-2)); rest = rest.slice(0, -2); }
+    // past shankh (10^17) there is no settled wording — read it out digit by digit
+    if (groups.length > HI_SCALES.length) return d.split("").join(" ");
+    var parts = [];
+    for (var g = groups.length - 1; g >= 1; g--) {
+      var n = parseInt(groups[g], 10);
+      if (n) parts.push(HI_ONES[n] + " " + HI_SCALES[g]);
+    }
+    var last = parseInt(groups[0], 10);
+    if (last) {
+      var h = Math.floor(last / 100), r = last % 100;
+      if (h) parts.push(HI_ONES[h] + " sau");
+      if (r) parts.push(HI_ONES[r]);
+    }
+    return parts.join(" ");
+  }
+
+  // Chrome returns an empty voice list until it has loaded them, so warm it early.
+  function warmVoices() {
+    try {
+      speechSynthesis.getVoices();
+      speechSynthesis.addEventListener("voiceschanged", function () { speechSynthesis.getVoices(); });
+    } catch (e) {}
+  }
+  // The Web Speech API exposes no gender field, so a male voice can only be picked
+  // by name. Add a male Hindi voice here if one ever gets installed — it would be
+  // preferred, and the table above would need to go back to Devanagari for it.
+  var MALE_VOICES = ["rishi"];
+  function speechVoice() {
+    try {
+      var vs = speechSynthesis.getVoices() || [];
+      function lang(v) { return (v.lang || "").toLowerCase().replace("_", "-"); }
+      function find(pred) { for (var i = 0; i < vs.length; i++) if (pred(vs[i])) return vs[i]; return null; }
+      return find(function (v) { return MALE_VOICES.indexOf((v.name || "").toLowerCase()) !== -1; })
+          || find(function (v) { return lang(v) === "en-in"; })   // any Indian-English
+          || find(function (v) { return lang(v).indexOf("en") === 0; }); // any English
+    } catch (e) {}
+    return null;
+  }
+
+  // Speaks the number, then runs `done`. Always runs `done` exactly once, even if
+  // speech is unavailable, muted, or the engine never fires onend.
+  function speakNumber(digits, done) {
+    var fired = false;
+    function once() { if (fired) return; fired = true; done(); }
+    if (!soundOn || !window.speechSynthesis) { once(); return; }
+    try {
+      var v = speechVoice();
+      if (!v) { once(); return; } // no usable voice — skip straight to the fanfare
+      var words = numberToWordsHi(digits);
+      var u = new SpeechSynthesisUtterance(words);
+      u.voice = v;
+      u.lang = v.lang || "en-IN";
+      u.rate = 1.0;
+      u.onend = once;
+      u.onerror = once;
+      speechSynthesis.cancel(); // never queue behind a previous run
+      speechSynthesis.speak(u);
+      // watchdog: some engines drop onend entirely
+      setTimeout(once, Math.max(3000, words.split(/\s+/).length * 500 + 1500));
+    } catch (e) { once(); }
+  }
+
   function chaChing(rowEl) {
     chaChingSound();
     if (!rowEl) return;
@@ -801,9 +910,14 @@
         });
       })
       .then(function () {
-        var i = 0;
+        var i = 0, failed = 0;
         function next() {
-          if (i >= subs.length) { busy(btn, false); return; }
+          if (i >= subs.length) {
+            busy(btn, false);
+            // let the last cha-ching finish, then speak the total and play the fanfare
+            if (!failed) setTimeout(function () { speakNumber(amount, allDoneSound); }, 420);
+            return;
+          }
           var id = subs[i], amt = parts[i].toString();
           var branchEl = document.querySelector('.flow-branch[data-sub="' + id + '"]');
           if (branchEl) branchEl.classList.add("active"); // money flowing to this sub
@@ -813,12 +927,13 @@
             .then(function (o) {
               var nr = pr.replace(o);
               if (branchEl) { branchEl.classList.remove("active"); branchEl.classList.add(o && o.ok ? "done" : "fail"); }
-              if (o && o.ok) chaChing(nr);
+              if (o && o.ok) chaChing(nr); else failed++;
               i++; next();
             })
             .catch(function (e) {
               pr.replace({ error: String(e) });
               if (branchEl) { branchEl.classList.remove("active"); branchEl.classList.add("fail"); }
+              failed++;
               i++; next();
             });
         }
@@ -895,6 +1010,7 @@
   try { var tv = localStorage.getItem("funds.tab"); if (tv === "s1" || tv === "s2" || tv === "s3") savedTab = tv; } catch (e) {}
   switchTab(savedTab);
   paintSound();
+  warmVoices();
   renderSplit();
   renderHistory();
   renderMasters();
