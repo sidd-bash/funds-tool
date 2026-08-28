@@ -613,6 +613,12 @@
     return null;
   }
 
+  // Two separate knobs: SPEAK_RATE is how fast the number is spoken (1.0 = the
+  // engine's default, lower is slower); SPEAK_DELAY_MS is the pause before it
+  // starts, which lets the last payment chime finish first.
+  var SPEAK_RATE = 0.8;
+  var SPEAK_DELAY_MS = 420;
+
   // Speaks the number, then runs `done`. Always runs `done` exactly once, even if
   // speech is unavailable, muted, or the engine never fires onend.
   function speakNumber(digits, done) {
@@ -626,13 +632,16 @@
       var u = new SpeechSynthesisUtterance(words);
       u.voice = v;
       u.lang = v.lang || "en-IN";
-      u.rate = 1.0;
+      u.rate = SPEAK_RATE;
       u.onend = once;
       u.onerror = once;
       speechSynthesis.cancel(); // never queue behind a previous run
       speechSynthesis.speak(u);
-      // watchdog: some engines drop onend entirely
-      setTimeout(once, Math.max(3000, words.split(/\s+/).length * 500 + 1500));
+      // Watchdog, in case the engine drops onend. Must scale with the rate —
+      // a slower rate means a longer utterance, and firing early would start
+      // the closing clip over the top of the number still being spoken.
+      var budget = words.split(/\s+/).length * 500 / SPEAK_RATE + 1500;
+      setTimeout(once, Math.max(3000, budget));
     } catch (e) { once(); }
   }
 
@@ -922,7 +931,7 @@
           if (i >= subs.length) {
             busy(btn, false);
             // let the last cha-ching finish, then speak the total and play the fanfare
-            if (!failed) setTimeout(function () { speakNumber(amount, allDoneSound); }, 420);
+            if (!failed) setTimeout(function () { speakNumber(amount, allDoneSound); }, SPEAK_DELAY_MS);
             return;
           }
           var id = subs[i], amt = parts[i].toString();
