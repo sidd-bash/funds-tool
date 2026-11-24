@@ -12,6 +12,8 @@ export default async function handler(req, res) {
     const url = base + reqPath;
     assertAllowedHost(url);
 
+    const ts = Math.floor(Date.now() / 1000).toString();
+    const reqId = "transfer-" + ts + "-" + randomHex(3);
     const bodyObj = {
       fromAccountType: "master",
       fromAccountId: Number(p.masterAccountId),
@@ -19,11 +21,11 @@ export default async function handler(req, res) {
       toAccountId: Number(p.toAccountId),
       asset: p.asset,
       amount: String(p.amount),
+      // UMS rejects internal transfers without one; reuse a caller key so a retry dedups.
+      idempotencyKey: String(p.idempotencyKey || reqId),
     };
     const bodyStr = JSON.stringify(bodyObj);
-    const ts = Math.floor(Date.now() / 1000).toString();
     const sig = signCanonical(`${ts}\nPOST\n${reqPath}\n${bodyStr}`, key);
-    const reqId = "transfer-" + ts + "-" + randomHex(3);
     const out = await forward(url, {
       "Content-Type": "application/json",
       "X-Public-Key": pubHex,
